@@ -1,0 +1,10 @@
+node_modules/
+.vercel/
+.private/
+dist/
+.env*
+coverage/
+test-results/
+playwright-report/
+dev/.out/
+dev/.cert/

@@ -1,0 +1,99 @@
+/** Sign-in, sign-out, settings and push subscription routes (SPEC 10, 11.4, 12). */
+import { createHash } from 'node:crypto';
+import { clearSessionCookie, MAX_SESSIONS, newSessionToken, readSessionToken, SESSION_TTL_S, sessionCookie, sessionId, verifyPassphrase } from '../auth.js';
+import type { Deps } from '../deps.js';
+import { clientIp, errors, json, readJsonWrite } from '../http.js';
+import { parseSubscription, validEndpoint } from '../push.js';
+import { parseSettingsBody } from '../store-account.js';
+
+/** The session ID for a request with a live session, or undefined. */
+export async function sessionOf(req: Request, deps: Deps): Promise<string | undefined> {
+  const token = readSessionToken(req.headers.get('cookie'));
+  if (!token) return undefined;
+  const id = sessionId(token);
+  return (await deps.account.hasSession(id)) ? id : undefined;
+}
+
+export async function login(req: Request, deps: Deps): Promise<Response> {
+  if (req.method !== 'POST') return errors.method();
+  const w = await readJsonWrite(req);
+  if ('error' in w) return w.error;
+  const pass = w.body.passphrase;
+  if (typeof pass !== 'string' || pass.length === 0 || pass.length > 1024) return errors.badRequest();
+  const ip = clientIp(req);
+  // Count before hashing so a flood never reaches scrypt (SPEC 12).
+  if (!(await deps.account.countLogin(ip))) return json({ error: 'throttled' }, 429);
+  if (!deps.env.passHash || !(await verifyPassphrase(pass, deps.env.passHash))) return json({ error: 'invalid' }, 401);
+  await deps.account.clearLoginIp(ip);
+  const token = newSessionToken();
+  await deps.account.createSession(sessionId(token), deps.now(), SESSION_TTL_S, MAX_SESSIONS);
+  return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie(token) });
+}
+
+export async function logout(req: Request, deps: Deps): Promise<Response> {
+  if (req.method !== 'POST') return errors.method();
+  const w = await readJsonWrite(req);
+  if ('error' in w) return w.error;
+  const id = await sessionOf(req, deps);
+  if (!id) return errors.unauthorized();
+  await deps.account.deleteSession(id);
+  return json({ ok: true }, 200, { 'Set-Cookie': clearSessionCookie() });
+}
+
+export async function logoutAll(req: Request, deps: Deps): Promise<Response> {
+  if (req.method !== 'POST') return errors.method();
+  const w = await readJsonWrite(req);
+  if ('error' in w) return w.error;
+  if (!(await sessionOf(req, deps))) return errors.unauthorized();
+  await deps.account.deleteAllSessions();
+  return json({ ok: true }, 200, { 'Set-Cookie': clearSessionCookie() });
+}
+
+export async function settings(req: Request, deps: Deps): Promise<Response> {
+  if (req.method === 'GET') {
+    if (!(await sessionOf(req, deps))) return errors.unauthorized();
+    return json(await deps.view.getSettings());
+  }
+  if (req.method !== 'PUT') return errors.method();
+  const w = await readJsonWrite(req);
+  if ('error' in w) return w.error;
+  if (!(await sessionOf(req, deps))) return errors.unauthorized();
+  const body = parseSettingsBody(w.body);
+  if (!body) return errors.badRequest('invalid-settings');
+  const r = await deps.view.casSettings(body);
+  if (r.error === 'capacity') return errors.tooLarge();
+  return r.ok ? json(r.settings) : json(r.settings, 409);
+}
+
+export function endpointHash(endpoint: string): string {
+  return createHash('sha256').update(endpoint).digest('hex');
+}
+
+export async function pushKey(req: Request, deps: Deps): Promise<Response> {
+  if (req.method !== 'GET') return errors.method();
+  if (!(await sessionOf(req, deps))) return errors.unauthorized();
+  if (!deps.env.vapidPublic) return json({ error: 'push-not-configured' }, 503);
+  return json({ publicKey: deps.env.vapidPublic });
+}
+
+export async function pushSubscribe(req: Request, deps: Deps): Promise<Response> {
+  if (req.method !== 'POST') return errors.method();
+  const w = await readJsonWrite(req);
+  if ('error' in w) return w.error;
+  if (!(await sessionOf(req, deps))) return errors.unauthorized();
+  const sub = parseSubscription(w.body.subscription);
+  if (!sub) return errors.badRequest('invalid-subscription');
+  const r = await deps.push.subscribe(endpointHash(sub.endpoint), sub, deps.now());
+  if (!r.ok) return json({ error: 'subscription-limit' }, 409);
+  return json({ ok: true, registrationId: r.registrationId });
+}
+
+export async function pushUnsubscribe(req: Request, deps: Deps): Promise<Response> {
+  if (req.method !== 'POST') return errors.method();
+  const w = await readJsonWrite(req);
+  if ('error' in w) return w.error;
+  if (!(await sessionOf(req, deps))) return errors.unauthorized();
+  if (!validEndpoint(w.body.endpoint)) return errors.badRequest('invalid-endpoint');
+  await deps.push.unsubscribe(endpointHash(w.body.endpoint));
+  return json({ ok: true });
+}

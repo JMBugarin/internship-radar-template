@@ -1,0 +1,17 @@
+{
+  "gradDate": "2030-05",
+  "strongThreshold": 60,
+  "specialties": {
+    "ml": { "weight": 20, "evidence": "Trained a small text classifier for a class project." },
+    "backend": { "weight": 50, "evidence": "Built the API for a campus club sign-up app." },
+    "infra": { "weight": 30, "evidence": "Deployed a personal site on a free cloud tier." },
+    "systems": { "weight": 20, "evidence": "Wrote a memory allocator in a systems course." },
+    "mobile": { "weight": 10, "evidence": "Made a simple iPhone timer app." },
+    "fullstack": { "weight": 45, "evidence": "Built a web dashboard for a student org." },
+    "general": { "weight": 40, "evidence": "Shipped several class and personal software projects." }
+  },
+  "skills": [
+    { "label": "Python", "pattern": "\\bpython\\b", "bonus": 6, "evidence": "Used Python in three class projects." },
+    { "label": "SQL", "pattern": "\\bsql\\b", "bonus": 4, "evidence": "Wrote SQL reports for a club database." }
+  ]
+}

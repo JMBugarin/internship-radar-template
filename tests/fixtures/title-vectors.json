@@ -1,0 +1,2420 @@
+{
+ "labelled": "2026-12-09",
+ "note": "Hand-reviewed sample of active US 2027 titles from both feeds; expect is the desired classification.",
+ "vectors": [
+  {
+   "title": "Software Engineer Intern, Global Payment - Risk & Compliance",
+   "category": null,
+   "source": "vansh",
+   "id": "b399a2c9-75df-4a08-9792-35d6caba40ee",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Developer Intern - Tactical System Prototyping and Deployment",
+   "category": "Software",
+   "source": "simplify",
+   "id": "3f0954b3-4e14-4815-bc41-777fce0a87f4",
+   "expect": "+general"
+  },
+  {
+   "title": "Linux Software Development Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "870cc93e-557c-4662-95bf-2cf7b7e1fbb3",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Engineering Intern, Table Team",
+   "category": null,
+   "source": "vansh",
+   "id": "3269bd29-533d-46f7-be68-8243e2716cca",
+   "expect": "+general"
+  },
+  {
+   "title": "Forward Deployed Software Engineer Intern - Warp Speed",
+   "category": "Software",
+   "source": "simplify",
+   "id": "033a2dce-7821-4e99-b6e1-138c6671f830",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Development Engineer in Test Co-op",
+   "category": null,
+   "source": "vansh",
+   "id": "5ec0f628-9339-4371-a075-8947c5883855",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Engineer Intern - Engineering - Developer",
+   "category": "Software",
+   "source": "simplify",
+   "id": "4c8703e4-e538-4a55-ac8c-5d9b8e0eec12",
+   "expect": "+general"
+  },
+  {
+   "title": "CNO Developer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "56cc2419-bef9-4ed5-abe8-3749eed604a8",
+   "expect": "+general"
+  },
+  {
+   "title": "Enterprise Architecture Software Engineer & Architect Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "b2827845-a836-4c64-801b-69d60a3ecccc",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Engineer Industrial Firmware Intern, Energy Engineering",
+   "category": null,
+   "source": "vansh",
+   "id": "4a3d3ac6-a747-4173-8f99-8a3d9e542236",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Engineering Co-op, Enterprise Applications",
+   "category": null,
+   "source": "vansh",
+   "id": "0767517d-d006-4db0-9a8e-1c28e781b2fc",
+   "expect": "+general"
+  },
+  {
+   "title": "IBM i Developer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "55629909-af97-45d1-8c20-aa789687307a",
+   "expect": "+general"
+  },
+  {
+   "title": "Technology Intern, Software Engineering",
+   "category": null,
+   "source": "vansh",
+   "id": "22288cec-cf9f-4ef3-9faf-44f21fa39077",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Engineer Co-op - Uncrewed Land & Air",
+   "category": "Software",
+   "source": "simplify",
+   "id": "9562e72a-a657-4f9c-9e2e-f8d62e41c42c",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Engineer Intern, Dealer",
+   "category": null,
+   "source": "vansh",
+   "id": "944f02eb-05f0-406f-9d52-73757fdbcfba",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Development Intern",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "e55cdbec-8071-4669-8bde-c2507d6275ee",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Engineer Intern - SI Hardware Architecture Simulation",
+   "category": "Software",
+   "source": "simplify",
+   "id": "9c50d6d5-ef29-435d-8941-7d083495ada7",
+   "expect": "+general"
+  },
+  {
+   "title": "Flight Software Intern - Summer 2027",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "d952081a-d37a-4354-bc07-ac59220511de",
+   "expect": "+general"
+  },
+  {
+   "title": "Junior Associate Software Engineer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "93d1a0b2-2f64-4ebe-aad2-0499147f9685",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Engineer Intern - Electronic Systems",
+   "category": "Software",
+   "source": "simplify",
+   "id": "974d081a-6d17-4aab-a42a-e9b35cafde7d",
+   "expect": "+general"
+  },
+  {
+   "title": "Timing and Energy Software Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "b5e6e28f-4173-4737-809a-bb8bd3c147b9",
+   "expect": "+general"
+  },
+  {
+   "title": "Robotics Software Engineer Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "b0a42e09-b82d-47a1-9ef7-123014b6678d",
+   "expect": "+general"
+  },
+  {
+   "title": "Tactical Software Engineer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "663f0648-bdf7-4f0d-9794-0a37a8dc149a",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Engineer Intern",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "8fdae942-cdba-4211-9277-dd563870610d",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Engineer Intern, Global Payment",
+   "category": null,
+   "source": "vansh",
+   "id": "414e8017-6930-4502-9f49-68760076ea02",
+   "expect": "+general"
+  },
+  {
+   "title": "Autonomous Driving Software Engineer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "c82f4ef1-8277-4f3e-9e78-85f8ab6c9895",
+   "expect": "+general"
+  },
+  {
+   "title": "Engineering Resident Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "c1b5275b-0bf4-44a0-8adb-dbfdc54127d3",
+   "expect": "+general"
+  },
+  {
+   "title": "Salesforce Software Engineer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "3cc8c13c-25da-4bdc-b48b-be668a4f9cbb",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Engineering Intern - Table Team",
+   "category": "Software",
+   "source": "simplify",
+   "id": "e82a2ebc-8e93-4555-af7a-c311c1ad3b6f",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Developer Co-op",
+   "category": null,
+   "source": "vansh",
+   "id": "619169fe-919e-4754-94e6-eaa664d7d8c9",
+   "expect": "+general"
+  },
+  {
+   "title": "Undergrad Software Engineering Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "b8bd9378-c89f-40ef-9272-07d6976f6ed4",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Engineer Intern - Data Architecture - E-commerce",
+   "category": "Software",
+   "source": "simplify",
+   "id": "b39e7951-0395-4c53-8303-28b2f26bd237",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Engineering Intern, Ground & Operations",
+   "category": null,
+   "source": "vansh",
+   "id": "570df400-fa24-4f61-a1fa-1e33a8a4d6e3",
+   "expect": "+general"
+  },
+  {
+   "title": "GIS Software Developer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "5524b483-094d-4472-b5dd-b81a090f13ef",
+   "expect": "+general"
+  },
+  {
+   "title": "Application Engineering Intern - JDPS Application Engineering - Product Engineering",
+   "category": "Software",
+   "source": "simplify",
+   "id": "7a0bdcf4-53bf-4783-b4b4-4c79dd8fa54a",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Engineer Intern - Sports & Fitness - Game Development",
+   "category": "Software",
+   "source": "simplify",
+   "id": "24381402-1346-48ef-9e6d-909cd81ca7d5",
+   "expect": "+general"
+  },
+  {
+   "title": "Digital Twin Developer Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "06de1bf6-78c0-46b5-9402-d1729c994fa2",
+   "expect": "+general"
+  },
+  {
+   "title": "Tactical Software Engineer Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "b252aa27-d479-471b-accc-7d2243702e86",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Engineering Intern, Defense & Intel (D&I)",
+   "category": null,
+   "source": "vansh",
+   "id": "017cf013-0df6-4a6a-badb-29a312b08edd",
+   "expect": "+general"
+  },
+  {
+   "title": "IT & Software Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "29f5a479-6c8f-4078-a09c-97a497e677c8",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Engineer Opticaster Intern, Energy Engineering",
+   "category": null,
+   "source": "vansh",
+   "id": "6f22b50f-08ee-450f-bb76-5f5e998ac5a3",
+   "expect": "+general"
+  },
+  {
+   "title": "Software/Systems Engineering Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "ebba609b-c86a-44f6-9be7-a35a96d1bce4",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Development Co-op",
+   "category": "Software",
+   "source": "simplify",
+   "id": "b1159376-0ef1-49f2-8839-3f739344085a",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Test Engineer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "14f1ef81-dbef-40a3-992c-418b1cdf48e9",
+   "expect": "+general"
+  },
+  {
+   "title": "College to Corporate IT Intern, Application Development",
+   "category": null,
+   "source": "vansh",
+   "id": "fcc01c13-45b3-4be7-ba19-79e89381c3f2",
+   "expect": "+general"
+  },
+  {
+   "title": "Claims Lab Developer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "fb46dc2d-c304-4d14-8137-958358ab0c1b",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Engineer Intern - Robotaxi",
+   "category": "Software",
+   "source": "simplify",
+   "id": "11dd9b32-ae9e-460c-958f-69deff33ee49",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Developer Intern, IT",
+   "category": null,
+   "source": "vansh",
+   "id": "8050477f-f547-4425-8bac-b3dc522ab9cf",
+   "expect": "+general"
+  },
+  {
+   "title": "Extreme Programming Engineer Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "93157a2c-d04f-4785-b701-eb8a4beb6fd7",
+   "expect": "+general"
+  },
+  {
+   "title": "Proto Operations Engineer Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "03cdd392-654a-4971-938f-f6e941666ffe",
+   "expect": "+general"
+  },
+  {
+   "title": "Machine Learning Engineer Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "69040dc4-2a49-4a97-8a41-75f8926c7b5a",
+   "expect": "+ml"
+  },
+  {
+   "title": "Artificial Intelligence/Machine Learning Co-op",
+   "category": null,
+   "source": "vansh",
+   "id": "e77186aa-fc52-47dc-b09b-773bac84dfe1",
+   "expect": "-no-match",
+   "reason": "AI and machine learning name subject areas without identifying an engineering role."
+  },
+  {
+   "title": "Developer Technology Intern, AI",
+   "category": null,
+   "source": "vansh",
+   "id": "f5243bbd-b00b-42b4-8959-b3e5d483e38a",
+   "expect": "+ml"
+  },
+  {
+   "title": "Machine Learning Engineer Intern - Commerce Ads - Summer 2027",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "6c0be2d1-eac9-429a-b900-df719577d679",
+   "expect": "+ml"
+  },
+  {
+   "title": "Behavior Machine Learning Engineer Intern - World Models",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "66b1fe7b-a6c1-4da5-a7f1-d4789239afce",
+   "expect": "+ml"
+  },
+  {
+   "title": "Machine Learning & Artificial Intelligence Engineering Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "6f40c18d-fc6a-4556-b71c-c7151b23a5e8",
+   "expect": "+ml"
+  },
+  {
+   "title": "Software Engineering Intern, Applied AI",
+   "category": null,
+   "source": "vansh",
+   "id": "6902b812-f453-463f-90a1-2a58068262bf",
+   "expect": "+ml"
+  },
+  {
+   "title": "AI Software Developer Engineer in Test Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "876d0a8b-980a-44af-901c-1c8b5c80cef0",
+   "expect": "+ml"
+  },
+  {
+   "title": "Software Engineer Intern, AI Platform Team",
+   "category": null,
+   "source": "vansh",
+   "id": "16446ee6-4440-4876-ad6f-6a0925e39e7f",
+   "expect": "+ml"
+  },
+  {
+   "title": "AI / Automation Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "f13a3207-b8b6-4e09-a197-e21aa9e61502",
+   "expect": "-no-match",
+   "reason": "AI and automation without development or engineering wording leave the role unspecified."
+  },
+  {
+   "title": "Data & AI Engineering Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "b3e5cba2-cc35-4da5-88b4-0dcc462d5536",
+   "expect": "+ml"
+  },
+  {
+   "title": "Machine Learning Infrastructure Engineer Intern - Ads Infrastructure",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "20754e5e-e165-40e6-b859-c1dca81f7bdf",
+   "expect": "+ml"
+  },
+  {
+   "title": "AI Engineering Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "9b6715cc-7d85-49b5-8e81-d4623e296d95",
+   "expect": "+ml"
+  },
+  {
+   "title": "Automation & AI Solutions Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "1aa6e8d4-d2f5-4576-aa40-3d90a8e9e209",
+   "expect": "-no-match",
+   "reason": "Automation and AI solutions describe the subject. The title gives no engineering role."
+  },
+  {
+   "title": "Software Engineer Intern - AI Infra Compute",
+   "category": "Software",
+   "source": "simplify",
+   "id": "a7327377-6839-4afe-a0e7-a1e99135d7b4",
+   "expect": "+ml"
+  },
+  {
+   "title": "Software Engineer Intern, AI",
+   "category": null,
+   "source": "vansh",
+   "id": "125d3330-55a1-4b8f-b87f-b568b9bd9b97",
+   "expect": "+ml"
+  },
+  {
+   "title": "Software Engineer Intern, AI Enablement",
+   "category": null,
+   "source": "vansh",
+   "id": "7434a9f7-5039-4ccb-a43c-1b708febd930",
+   "expect": "+ml"
+  },
+  {
+   "title": "Software Engineer Intern - Inference",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "b3c0d835-cfc4-48e9-8841-d656e80fb21c",
+   "expect": "+ml"
+  },
+  {
+   "title": "AI Engineer Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "05c9b1e2-1f2b-4278-a44f-e94d1a919981",
+   "expect": "+ml"
+  },
+  {
+   "title": "Machine Learning Engineer Intern, AV/AI Platform",
+   "category": null,
+   "source": "vansh",
+   "id": "58d245e0-ed2d-4955-9dc8-818d7955607a",
+   "expect": "+ml"
+  },
+  {
+   "title": "Machine Learning Engineer Intern - Monetization Technology - Ads Core Global",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "5b324f86-93db-4206-a6be-2406d36267e0",
+   "expect": "+ml"
+  },
+  {
+   "title": "Applied AI Engineer Intern - Creative Experiences",
+   "category": "Software",
+   "source": "simplify",
+   "id": "bdd3a0f8-3d9c-4fba-9550-fba440691018",
+   "expect": "+ml"
+  },
+  {
+   "title": "AI/ML Engineer Intern, Capacity & Performance Engineering, Autonomous Vehicles",
+   "category": null,
+   "source": "vansh",
+   "id": "221efcb9-359e-47f8-b910-3343f9c62aac",
+   "expect": "+ml"
+  },
+  {
+   "title": "AI & Data Engineering Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "ef81bfb1-56bf-4a32-b001-020a5ce145b3",
+   "expect": "+ml"
+  },
+  {
+   "title": "Autonomy Engineer Intern, Deep Learning / Computer Vision",
+   "category": null,
+   "source": "vansh",
+   "id": "1a4f4af9-752d-49f3-a793-3e1c570b36e6",
+   "expect": "+ml"
+  },
+  {
+   "title": "Undergraduate AI/ML Software Engineer Intern, AI/CAD Integration",
+   "category": null,
+   "source": "vansh",
+   "id": "c4191151-1b40-4e56-8b9e-4443e52de9ba",
+   "expect": "+ml"
+  },
+  {
+   "title": "AI Software Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "89025015-cd95-4b5f-a9ec-629bd8567d6f",
+   "expect": "+ml"
+  },
+  {
+   "title": "Site Reliability Engineer (SRE) Intern, AI Infrastructure",
+   "category": null,
+   "source": "vansh",
+   "id": "c15891f3-32c8-4cf4-8871-aaadb3bb406e",
+   "expect": "+ml"
+  },
+  {
+   "title": "Safety Engineer Intern - Agentic Safety Case Assessment",
+   "category": "Software",
+   "source": "simplify",
+   "id": "468b84e5-6585-46ca-a0bc-c17392fa706d",
+   "expect": "-safety",
+   "reason": "The title names safety engineering and provides no software engineering evidence."
+  },
+  {
+   "title": "Machine Learning Engineer Intern - Trust and Safety",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "3a5ca7be-fe69-4dc6-90df-9bdae4a796cc",
+   "expect": "+ml"
+  },
+  {
+   "title": "Machine Learning Engineer Intern - Search",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "633fde2a-eea3-462a-91b6-f0c8025fba8d",
+   "expect": "+ml"
+  },
+  {
+   "title": "Software Engineer Intern - AI Platform Team",
+   "category": "Software",
+   "source": "simplify",
+   "id": "29c0eb17-de6c-4332-addb-c6f0732b0b09",
+   "expect": "+ml"
+  },
+  {
+   "title": "Generative AI Software Engineer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "1444e76d-1f91-4069-9c39-58e68600deca",
+   "expect": "+ml"
+  },
+  {
+   "title": "Machine Learning Engineer Intern, E-Commerce Recommendation Video",
+   "category": null,
+   "source": "vansh",
+   "id": "b6e76fbc-bb34-432c-9784-ff9195c09503",
+   "expect": "+ml"
+  },
+  {
+   "title": "Gen AI Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "66bccd29-314e-4f8b-b1f0-6d0a3a90ad30",
+   "expect": "-no-match",
+   "reason": "Gen AI describes the subject. The title gives no engineering role."
+  },
+  {
+   "title": "Applied Machine Learning Production Engineer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "d9c62743-b0d5-4a65-9696-3d4f8600d21d",
+   "expect": "+ml"
+  },
+  {
+   "title": "AI Skill Developer Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "cc8216f4-5899-4120-a588-e19994b5c98a",
+   "expect": "+ml"
+  },
+  {
+   "title": "AI/ML for Cybersecurity Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "b07a5da6-2c9f-4bf1-bf90-18ffff8232ae",
+   "expect": "-no-match",
+   "reason": "AI and ML for cybersecurity describe the subject. The title gives no engineering role."
+  },
+  {
+   "title": "AI Engineer Intern - Enterprise Technology Services",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "3bde4886-9568-4579-8754-68e8e2f44ca1",
+   "expect": "+ml"
+  },
+  {
+   "title": "Software Engineering Intern - Firmware & AI Engineering",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "b408bfd8-c7fe-48da-911e-8eefef6e6abc",
+   "expect": "+ml"
+  },
+  {
+   "title": "Backend Software Engineer Intern, Social Friending",
+   "category": null,
+   "source": "vansh",
+   "id": "cb1e66d4-a081-4cf6-8fd8-f3b202adfe14",
+   "expect": "+backend"
+  },
+  {
+   "title": "Data Engineering Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "ef4c0e1d-764c-4529-a464-0b29d147c30c",
+   "expect": "+backend"
+  },
+  {
+   "title": "Data Engineer Intern - Data Engineering",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "4eaf54ce-974c-4b66-bd79-a8cec622049c",
+   "expect": "+backend"
+  },
+  {
+   "title": "Backend Software Engineer Intern - Digital Content Center",
+   "category": "Software",
+   "source": "simplify",
+   "id": "2e35f7c5-6439-4055-8645-1f6e1035fcd6",
+   "expect": "+backend"
+  },
+  {
+   "title": "Back-End Software Engineer Co-op",
+   "category": null,
+   "source": "vansh",
+   "id": "f83b646e-7917-4566-8982-911e1c7ce327",
+   "expect": "+backend"
+  },
+  {
+   "title": "Software Engineer Intern, Backend",
+   "category": null,
+   "source": "vansh",
+   "id": "1b07aa70-502b-4d79-a50d-87e9fac7d55b",
+   "expect": "+backend"
+  },
+  {
+   "title": "Data Engineering & Visualization Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "ab6d1cf4-f0b7-43c9-be13-a1185c95297f",
+   "expect": "+backend"
+  },
+  {
+   "title": "Backend Software Engineer Intern - Global E-Commerce",
+   "category": "Software",
+   "source": "simplify",
+   "id": "b8f5c841-1a67-4b15-bb05-70d871b0ab77",
+   "expect": "+backend"
+  },
+  {
+   "title": "Data Engineer Intern - Data Engineer - Applications Engineering",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "080ae983-f3c6-404a-9df2-ba7e7c54506e",
+   "expect": "+backend"
+  },
+  {
+   "title": "Data Engineer Co-op Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "211b58dc-9583-41b0-b9d1-8c227427969e",
+   "expect": "+backend"
+  },
+  {
+   "title": "Data Engineer Developer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "1af3ed27-2b3f-451c-aa6b-a8ba652a77d4",
+   "expect": "+backend"
+  },
+  {
+   "title": "Technology Intern, Data Engineering",
+   "category": null,
+   "source": "vansh",
+   "id": "906e57e2-a99d-49f9-9f64-d7ce0ef59608",
+   "expect": "+backend"
+  },
+  {
+   "title": "Data Engineering Co-op",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "4e99677c-bec3-4cc5-9350-7245db4ba63a",
+   "expect": "+backend"
+  },
+  {
+   "title": "Software Engineer Intern, Microservice Developer",
+   "category": null,
+   "source": "vansh",
+   "id": "4d3ecf9d-da61-4291-bbb9-58a1780c4f19",
+   "expect": "+backend"
+  },
+  {
+   "title": "Data Engineer Co-op",
+   "category": null,
+   "source": "vansh",
+   "id": "4f6e9952-a58e-4990-bd5a-b9fdf9bca707",
+   "expect": "+backend"
+  },
+  {
+   "title": "Data Engineer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "14ab1d25-162a-40a7-baa4-28552e08a7c0",
+   "expect": "+backend"
+  },
+  {
+   "title": "Database Engineer Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "d69e0a7b-ccb4-4d5f-9c61-03e8522cf1e0",
+   "expect": "+backend"
+  },
+  {
+   "title": "Data Engineer Intern, Monetization Data",
+   "category": null,
+   "source": "vansh",
+   "id": "01b1253f-5144-432f-817e-010f505e84fc",
+   "expect": "+backend"
+  },
+  {
+   "title": "Data Engineering & Product Intern, Technology",
+   "category": null,
+   "source": "vansh",
+   "id": "69bf4016-8a15-4b8a-a4bb-40aca2571df5",
+   "expect": "+backend"
+  },
+  {
+   "title": "Data Engineering Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "fcbb295b-3dae-4af6-bd41-ec8b5d05a1ca",
+   "expect": "+backend"
+  },
+  {
+   "title": "Backend Engineer Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "b0484564-9325-4e1a-a91d-2005a8c9bbfb",
+   "expect": "+backend"
+  },
+  {
+   "title": "Data Engineer Intern, Applications Engineering",
+   "category": null,
+   "source": "vansh",
+   "id": "c1c4aaba-dfdf-4c16-b097-83add65de93a",
+   "expect": "+backend"
+  },
+  {
+   "title": "Software Engineer Intern - Global Payment Infra and SRE",
+   "category": "Software",
+   "source": "simplify",
+   "id": "f271bfa3-e723-416b-aad4-0a6cf6f4f19e",
+   "expect": "+infra"
+  },
+  {
+   "title": "Software Engineer Intern - Recommendation Architecture - Feeds Infrastructure",
+   "category": "Software",
+   "source": "simplify",
+   "id": "dcab0a63-0790-4990-ad6c-517c42b6436b",
+   "expect": "+infra"
+  },
+  {
+   "title": "Multi-Cloud CDN Data Platform Engineer Intern, Global Engineering CDN",
+   "category": null,
+   "source": "vansh",
+   "id": "bbb95dd8-96d7-4c80-92d5-085115d6a607",
+   "expect": "+infra"
+  },
+  {
+   "title": "Software Engineer Intern, Ads Infrastructure",
+   "category": null,
+   "source": "vansh",
+   "id": "632d38de-5b7c-4db5-91a5-83d57b29dcc7",
+   "expect": "+infra"
+  },
+  {
+   "title": "Software Development Engineer Intern, 6G Digital Twin and Visualization Platform",
+   "category": null,
+   "source": "vansh",
+   "id": "800c9509-9951-4298-afe0-990a8b84846b",
+   "expect": "+general"
+  },
+  {
+   "title": "Backend Engineer Intern - Infrastructure Engineering",
+   "category": "Software",
+   "source": "simplify",
+   "id": "8b74bc73-21bb-499c-a67a-d34845246a91",
+   "expect": "+infra"
+  },
+  {
+   "title": "Computing Undergraduate Student Intern, DevOps",
+   "category": null,
+   "source": "vansh",
+   "id": "d36a4791-8da1-4a26-94d5-03a390e55abe",
+   "expect": "+infra"
+  },
+  {
+   "title": "Embedded Software Developer – Network/Payload Intern",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "46b48762-e76f-4598-8440-e22bebf7a645",
+   "expect": "+systems"
+  },
+  {
+   "title": "Software Engineer Intern, SI Data Infrastructure",
+   "category": null,
+   "source": "vansh",
+   "id": "96fa2ddb-5213-44e2-9df1-8233e2e8a84b",
+   "expect": "+infra"
+  },
+  {
+   "title": "Site Reliability Engineer Co-op",
+   "category": null,
+   "source": "vansh",
+   "id": "da40e0d0-fa51-4f7e-ac0f-3557bdc77ca9",
+   "expect": "+infra"
+  },
+  {
+   "title": "Software Development Engineer Intern, Network Automation",
+   "category": null,
+   "source": "vansh",
+   "id": "92dcad16-7335-4b68-909a-c98736851dcd",
+   "expect": "+infra"
+  },
+  {
+   "title": "Software/Cloud Engineer Intern",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "a30f01c4-f28a-48d9-9623-a6924ab2376e",
+   "expect": "+infra"
+  },
+  {
+   "title": "SI Software Engineer Intern, Core Infrastructure",
+   "category": null,
+   "source": "vansh",
+   "id": "830bf168-9d98-44ed-b965-6b2da4d0f452",
+   "expect": "+infra"
+  },
+  {
+   "title": "Software Integration Engineer Intern, SI Platforms",
+   "category": null,
+   "source": "vansh",
+   "id": "0be2926f-2b70-4ceb-9fc6-484e24a521d3",
+   "expect": "+general"
+  },
+  {
+   "title": "Security Platforms Engineer Intern - Security Platforms",
+   "category": "Software",
+   "source": "simplify",
+   "id": "98d9b14e-853a-429a-9a9a-6a691a2e503b",
+   "expect": "+infra"
+  },
+  {
+   "title": "Infrastructure Software Engineering Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "6c07f023-ab15-4651-b11d-25645b7164b3",
+   "expect": "+infra"
+  },
+  {
+   "title": "Fullstack Engineer Intern, Infrastructure Engineering",
+   "category": null,
+   "source": "vansh",
+   "id": "64d049a5-74b7-4ca7-a87b-aded7d03f060",
+   "expect": "+infra"
+  },
+  {
+   "title": "Site Reliability Engineer Intern, Data Infra",
+   "category": null,
+   "source": "vansh",
+   "id": "51ee281f-0898-4986-9017-6c8aab5ba53f",
+   "expect": "+infra"
+  },
+  {
+   "title": "Software Developer Intern, Commerce Cloud",
+   "category": null,
+   "source": "vansh",
+   "id": "66448534-a839-4065-b6ca-82be5a7f28f7",
+   "expect": "+infra"
+  },
+  {
+   "title": "HPC DevOps Engineer Intern, Science & Technology",
+   "category": null,
+   "source": "vansh",
+   "id": "69932227-fd26-49ad-8720-32e649a495e3",
+   "expect": "+infra"
+  },
+  {
+   "title": "Engineering Intern, Architecture Platform",
+   "category": null,
+   "source": "vansh",
+   "id": "e1dbf8a8-8a37-4417-8982-0d3c80e0afe7",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Software Engineer Intern - Transaction Platform",
+   "category": "Software",
+   "source": "simplify",
+   "id": "5182ae3f-a0b7-4e07-80fd-25a69767ee5d",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Development Engineer Intern, Embedded Systems",
+   "category": null,
+   "source": "vansh",
+   "id": "1e94a2b1-7f62-4423-acfd-0d0f4fbe4076",
+   "expect": "+systems"
+  },
+  {
+   "title": "Systems Software Engineer Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "32a927aa-3bb5-4165-a071-577c818b9b67",
+   "expect": "+systems"
+  },
+  {
+   "title": "Embedded Software Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "a899c918-7ddb-450e-a44b-b5766f24ec12",
+   "expect": "+systems"
+  },
+  {
+   "title": "Embedded Software Engineer Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "7f8ded4e-5bcc-463e-baf8-7a13f3369116",
+   "expect": "+systems"
+  },
+  {
+   "title": "Compiler Engineer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "430bf849-7f63-416a-b80e-efd8af8e98f7",
+   "expect": "+systems"
+  },
+  {
+   "title": "Compiler Intern - Simulator",
+   "category": "Software",
+   "source": "simplify",
+   "id": "e832e189-e1cc-4b4f-ba16-3f62ddbf3bb7",
+   "expect": "+systems"
+  },
+  {
+   "title": "Software Engineer Intern - Graphics",
+   "category": "Software",
+   "source": "simplify",
+   "id": "5c7ed4c4-55c6-460d-bf59-c0861c2ae55a",
+   "expect": "+systems"
+  },
+  {
+   "title": "Embedded Engineering Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "9f104d1a-4820-4239-afde-cc6b99be1cb1",
+   "expect": "+systems"
+  },
+  {
+   "title": "Creo Graphics Engineering Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "e8f8abc3-b336-45da-bd8c-8c2c5684e74f",
+   "expect": "+systems"
+  },
+  {
+   "title": "Engineering Intern, Embedded",
+   "category": null,
+   "source": "vansh",
+   "id": "d41d8a52-3a90-4f12-8ca6-20bd3650bbd4",
+   "expect": "+systems"
+  },
+  {
+   "title": "Software Engineer Intern - Performance Tools",
+   "category": "Software",
+   "source": "simplify",
+   "id": "bc1f458c-6db2-45dd-a119-b249ad9fb181",
+   "expect": "+systems"
+  },
+  {
+   "title": "Controls, Automation & Embedded Software Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "b0b5ae0c-7948-4fdc-a383-bfdb01b2b5d7",
+   "expect": "+systems"
+  },
+  {
+   "title": "C++ Developer Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "907ac2b0-1ba3-4cc3-bce0-e61334c9d123",
+   "expect": "+systems"
+  },
+  {
+   "title": "Embedded Software Engineering Co-op",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "15263e7f-505d-493b-9a92-35719d51ed83",
+   "expect": "+systems"
+  },
+  {
+   "title": "Embedded Software Intern",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "5ea0f850-a40e-4b33-8998-b57f63ea8379",
+   "expect": "+systems"
+  },
+  {
+   "title": "Embedded Software Engineer Intern - Summer 2027",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "0c7e299c-ffc6-40e5-8fd6-e8e2e744740a",
+   "expect": "+systems"
+  },
+  {
+   "title": "Systems Software Engineer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "cbcf5408-dc01-40ca-85de-681594377ce5",
+   "expect": "+systems"
+  },
+  {
+   "title": "Embedded Software Engineer Intern - Thermal Systems",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "3dd4ed62-80e7-46c2-8715-1c3475c26f4f",
+   "expect": "+systems"
+  },
+  {
+   "title": "Systems Software Engineering Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "ac8b4b21-4364-4e98-ae0a-9bb1011773e9",
+   "expect": "+systems"
+  },
+  {
+   "title": "Software Engineering Intern, Operating Systems",
+   "category": null,
+   "source": "vansh",
+   "id": "20113456-6e7e-424b-8f8f-6d340658702f",
+   "expect": "+systems"
+  },
+  {
+   "title": "AI Compiler and Kernel Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "9e7a4dfc-854c-4bb1-90c6-5ad1cd631d5e",
+   "expect": "+systems"
+  },
+  {
+   "title": "Embedded Software Engineer Co-op",
+   "category": null,
+   "source": "vansh",
+   "id": "5152c981-a41f-41dc-ba48-40c2f6d6fcea",
+   "expect": "+systems"
+  },
+  {
+   "title": "Front End Development Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "0bcc2910-0467-4881-8e43-389a9d1edaef",
+   "expect": "+fullstack"
+  },
+  {
+   "title": "Software Engineering/Full Stack Development Co-op",
+   "category": "Software",
+   "source": "simplify",
+   "id": "5f58a0fb-d141-428a-9d07-2aaafd67354e",
+   "expect": "+fullstack"
+  },
+  {
+   "title": "Software Engineer Intern - Frontend",
+   "category": "Software",
+   "source": "simplify",
+   "id": "9da8ee81-7d41-47af-9cae-52f1be53bbcd",
+   "expect": "+fullstack"
+  },
+  {
+   "title": "React Developer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "7e2d44b6-069a-4ae8-bb02-26ab1eca4ec7",
+   "expect": "+fullstack"
+  },
+  {
+   "title": "Full-Stack Software Engineer Co-op Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "4a5138ec-1fc8-423f-96e7-16dd90a25c06",
+   "expect": "+fullstack"
+  },
+  {
+   "title": "Full Stack Software Engineer Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "8360c3f7-a472-4bfa-9c03-ec28915f1cef",
+   "expect": "+fullstack"
+  },
+  {
+   "title": "Frontend Software Engineer Intern, Ads Measurement Signal and Privacy",
+   "category": null,
+   "source": "vansh",
+   "id": "c3f6a75f-618e-40a1-b8ba-c4f82c61c8c3",
+   "expect": "+fullstack"
+  },
+  {
+   "title": "Full Stack Developer Co-op",
+   "category": "Software",
+   "source": "simplify",
+   "id": "3bb608c1-4704-4fe1-a877-eaf540f90cc1",
+   "expect": "+fullstack"
+  },
+  {
+   "title": "Full Stack Development Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "8323bbef-7b2b-45f1-a3ea-52491eeea0a4",
+   "expect": "+fullstack"
+  },
+  {
+   "title": "Software Engineer Intern - Full Stack",
+   "category": "Software",
+   "source": "simplify",
+   "id": "1795d6df-fcca-45dc-836d-41a82dc36894",
+   "expect": "+fullstack"
+  },
+  {
+   "title": "Full Stack Engineer Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "24ab3b06-c290-41d3-a195-ed1a491e990b",
+   "expect": "+fullstack"
+  },
+  {
+   "title": "Web Design/Development Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "20ae5a5a-f61a-48ff-bb9f-2b6a76f5f0b4",
+   "expect": "+fullstack"
+  },
+  {
+   "title": "Web Marketing Intern - Front-end Developer",
+   "category": "Software",
+   "source": "simplify",
+   "id": "e28f811e-85c3-4d57-83e2-ce87c7bf684e",
+   "expect": "+fullstack"
+  },
+  {
+   "title": "Fullstack Software Engineer Intern, Fleetnet",
+   "category": null,
+   "source": "vansh",
+   "id": "0df1956d-5647-49d5-be9a-d3b711914eef",
+   "expect": "+fullstack"
+  },
+  {
+   "title": "Android Software Engineer Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "e37213e4-b577-4fe8-8489-091b1ea2837b",
+   "expect": "+mobile"
+  },
+  {
+   "title": "Mobile Engineer Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "e01d674b-7369-4b64-8785-fba7bb59da13",
+   "expect": "+mobile"
+  },
+  {
+   "title": "Software Engineer Intern, Mobile Developer Experience",
+   "category": null,
+   "source": "vansh",
+   "id": "fa9d8093-4fb8-44a2-8b5b-b9c9fa80cd59",
+   "expect": "+mobile"
+  },
+  {
+   "title": "Android Engineer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "61f0d763-769d-411e-9f25-2e22c42dcdc5",
+   "expect": "+mobile"
+  },
+  {
+   "title": "Software Engineer Intern, Mobile",
+   "category": null,
+   "source": "vansh",
+   "id": "90a334ec-5ca8-46e6-9f27-99aa1167595e",
+   "expect": "+mobile"
+  },
+  {
+   "title": "Android Engineer Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "e2ba2687-1ac6-40c9-a236-61fad22d9407",
+   "expect": "+mobile"
+  },
+  {
+   "title": "Mobile App Developer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "577c29e5-baa9-4182-97a2-ef9568f357d3",
+   "expect": "+mobile"
+  },
+  {
+   "title": "Software Engineer Intern - Web/Mobile",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "2df361ca-7087-4c24-832b-d8036876c7c3",
+   "expect": "+mobile"
+  },
+  {
+   "title": "Mobile Engineer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "7e05d731-82fd-4737-bb41-de5eed7dfa8a",
+   "expect": "+mobile"
+  },
+  {
+   "title": "Software Engineer Intern - Applications - Infotainment & Mobile",
+   "category": "Software",
+   "source": "simplify",
+   "id": "6636783e-d3e6-4159-8e47-6741855ccaea",
+   "expect": "+mobile"
+  },
+  {
+   "title": "Simulation Engineering Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "e9760964-a40c-41d3-8685-194322758275",
+   "expect": "-no-match"
+  },
+  {
+   "title": "OTA Test and Validation Automation Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "de1362f5-9bd6-413e-9ea0-262775af97ad",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Plasma Physics Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "344927cc-8496-444d-b228-79f0ae7304fc",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Robotics Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "eb792e8f-34e4-45f8-8688-fa38d4cae7e7",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Data Management Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "ff8fadb8-1a36-463a-9258-da2a9fe79a54",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Tax Intern, Other Tax, Americas Tax Technology Group",
+   "category": null,
+   "source": "vansh",
+   "id": "9d63ff93-4f8e-4d36-96a5-9607f1c757e3",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Field Operations Revenue Protection Unit Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "480a67dc-16ba-405a-acd9-1cf14304b979",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Fab Systems Setup & Routing Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "c2f429c5-f9e2-4bd9-921c-2996bbc05b86",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Cybersecurity Intern, Healthcare",
+   "category": null,
+   "source": "vansh",
+   "id": "ea9894f4-0078-40ee-9d7c-75e7d981b812",
+   "expect": "-no-match"
+  },
+  {
+   "title": "System Development Engineer Co-op, Robotics",
+   "category": null,
+   "source": "vansh",
+   "id": "26e488ba-45b3-4763-a9cb-ecfabbe46834",
+   "expect": "+infra"
+  },
+  {
+   "title": "Operations Metrics and Reporting Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "ecc88363-2877-44f6-be28-0d968512dd0c",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Image Processing Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "18aa5547-e4e3-4c4c-99e1-a30843b000fc",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Security Assurance Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "bb03222b-12bf-41ae-a706-bcb12e0cf062",
+   "expect": "-no-match"
+  },
+  {
+   "title": "DME Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "2cc8e764-2e39-4400-852f-a9daecd7b30e",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Robotics Intern - Tactile Sensing",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "42fa7bef-edc6-429a-b9b6-a78f3be35392",
+   "expect": "-no-match"
+  },
+  {
+   "title": "TECH Futures Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "dfc8117d-1780-4ecf-ac04-19c557d2ed92",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Project Delivery Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "fbcd5a52-5445-4246-b367-469e6ca00974",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Client Data Management Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "4b106a13-ec0a-4c92-8360-278b0c3e4578",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Cybersecurity Defense and Resilience Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "1f8ee7b8-e3a1-401e-bf5c-5b3312f3d828",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Enterprise SSD Architecture Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "d9319a87-f8d6-43cf-bed1-2eb09f6d150a",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Critical Infrastructure Protection Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "50581594-28c0-4f9d-95f1-9e356c4ac076",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Corporate Growth AI & Data Intelligence Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "b06b44c1-8094-4f23-9c9d-e0e32d771e99",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Robotics Intern, World Models, Multimodal Sensing",
+   "category": null,
+   "source": "vansh",
+   "id": "2b27e927-d0e6-46cd-bbcd-e7a96f7c3aa8",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Power System Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "a42bb64b-5118-4414-b5bb-ebe063b71b10",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Product Engineering Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "11e9161b-1976-49de-850a-507713deb664",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Geospatial Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "c63a51bb-9db9-4bab-91a4-279cec884af5",
+   "expect": "-no-match"
+  },
+  {
+   "title": "AI Resident Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "69193f5a-78e3-4e41-8b81-df82dce20f87",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Undergraduate Summer Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "3d95bcdf-2f09-4165-bc24-f02c7f7ad6e7",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Soil Spectroscopy and Chemometrics Co-op",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "9eb0a529-9a11-44bb-bb6c-30ea0be8b529",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Information Security and Privacy Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "215c7227-7c04-44e0-9b6d-127c662d6ec1",
+   "expect": "-no-match"
+  },
+  {
+   "title": "System Engineer Intern, HBM",
+   "category": null,
+   "source": "vansh",
+   "id": "590e594f-fa28-4d71-914f-56ea1baee389",
+   "expect": "-no-match"
+  },
+  {
+   "title": "SW Engineer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "5a516736-27ac-470c-ac75-a26360cf4d72",
+   "expect": "+general"
+  },
+  {
+   "title": "Grid Foundational Models Intern - AGI",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "e03ff208-7120-46eb-9f94-cf23a4aa840e",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Information Security Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "59f3d1db-78ea-4212-b7c9-25f040991442",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Machine Intelligence Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "4d5e8fe5-0c60-403c-9925-d819eab7129b",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Cyber Security/IAM Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "b07ac2a3-c444-4086-b5dd-4ef4b3b5d7b6",
+   "expect": "-no-match"
+  },
+  {
+   "title": "AI-Enabled Device Modeling Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "4edf0f90-682a-46d8-b1c3-0b640372e7dd",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Competitive Intelligence Undergraduate Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "81dab8e2-2c7a-4095-a550-4b0fda1fbf9b",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Enabling Mission Capability at Scale Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "02e22e65-de2c-4f9c-961a-087373b3ff41",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Technology Operations Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "3360f506-0d93-4e4c-be0c-afce98fd9f5a",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Research Scientist Intern - FAIR Chemistry",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "1d987e0c-f34d-40f3-9d6b-aac26b690333",
+   "expect": "-research"
+  },
+  {
+   "title": "Research Scientist Intern - Robotics",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "64637111-fb7f-4295-8b83-7b7151491131",
+   "expect": "-research"
+  },
+  {
+   "title": "Student Researcher Intern, Seed Model - Vision",
+   "category": null,
+   "source": "vansh",
+   "id": "96038bf6-f11e-405f-9eb3-f15ae5bcc585",
+   "expect": "-research"
+  },
+  {
+   "title": "Market Research Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "c2a0262e-8fac-4306-9c0f-0ef0424bb16a",
+   "expect": "-research"
+  },
+  {
+   "title": "Research Scientist Intern - User Modeling and Reinforcement Learning",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "52bb0456-c8fe-4699-804e-064d6345b807",
+   "expect": "-research"
+  },
+  {
+   "title": "Future Product Innovation Research Intern - Human-AI Computational Design",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "866c4ff4-bf23-4584-8728-27a04027ccb1",
+   "expect": "-research"
+  },
+  {
+   "title": "Machine Learning/Artificial Intelligence Research Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "a74692a7-dea9-40ba-855f-836ad85b566b",
+   "expect": "-research"
+  },
+  {
+   "title": "Research Intern - AI /Machine Learning Numerics & Efficiency",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "b4dd516e-0f31-4c31-a6e3-d5560a9ea552",
+   "expect": "-research"
+  },
+  {
+   "title": "Human Interactive Driving Research Intern - Learning-Based Control for Safe Autonomous Driving",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "6741026d-0ab5-4a2b-aa49-6d94c28deb0d",
+   "expect": "-research"
+  },
+  {
+   "title": "Computer Vision Research Engineer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "dac04f02-4d0c-436e-9322-f06b83326397",
+   "expect": "-research"
+  },
+  {
+   "title": "Research Scientist Intern - Smart Glasses in Wearables AI",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "f6f20555-4a84-437d-b1a6-7fd9a56e0046",
+   "expect": "-research"
+  },
+  {
+   "title": "Research Scientist Intern - Agentic Robot Policy",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "f2c9a375-f900-495f-8a2e-dce3d651f746",
+   "expect": "-research"
+  },
+  {
+   "title": "Research Scientist Intern - Monetization Technology - Business Integrity",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "04b480ff-ebb0-42e4-b8b2-91fc9a145fe2",
+   "expect": "-research"
+  },
+  {
+   "title": "Machine Learning Research Perception Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "f7a343c9-18df-466d-8819-4a97f323bf5c",
+   "expect": "-research"
+  },
+  {
+   "title": "Student Researcher - Seed Model - Vision",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "12c61451-8c62-417c-b97a-6b13f42bc584",
+   "expect": "-research"
+  },
+  {
+   "title": "Student Researcher Intern, Seed Model - Speech",
+   "category": null,
+   "source": "vansh",
+   "id": "cc086216-addf-42ba-8204-34633054c5e7",
+   "expect": "-research"
+  },
+  {
+   "title": "Analytics Intern - Multiple Teams",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "f0290968-f103-48af-89e4-6c57d1500413",
+   "expect": "-data"
+  },
+  {
+   "title": "Data Engineering and Data Science Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "c5662f77-8599-47b4-9a13-97ed002f3180",
+   "expect": "+backend"
+  },
+  {
+   "title": "Data Analytics Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "edbfe6a0-64b5-4ceb-8e7f-1ba82a46bfa4",
+   "expect": "-data"
+  },
+  {
+   "title": "GIS/Data Science Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "7ec3de93-afe9-457d-a4a3-f2f2da79789d",
+   "expect": "-data"
+  },
+  {
+   "title": "Business Intelligence/Data Insights Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "2c08e3b3-e152-4d70-bc9a-02fe63b13428",
+   "expect": "-data"
+  },
+  {
+   "title": "Business Analytics AI Co-op",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "3f1af33c-1a12-43ba-b656-613117851e83",
+   "expect": "-data"
+  },
+  {
+   "title": "Ontology Data Analysis and Validation Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "c6a6ab1d-5956-44aa-8856-dae0841d8bff",
+   "expect": "-data"
+  },
+  {
+   "title": "Data & Analytics Consultant Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "a6bd5c4e-4a73-4fd6-834b-7dd15f929806",
+   "expect": "-data"
+  },
+  {
+   "title": "Analytics Intern - Commercial Banking",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "e2fdc0a7-8838-42cf-98a0-f9ae2b5ba71f",
+   "expect": "-data"
+  },
+  {
+   "title": "Business Intelligence Intern, Power BI",
+   "category": null,
+   "source": "vansh",
+   "id": "b6b4f5bf-b455-4c44-9207-cd39ecc132ac",
+   "expect": "-data"
+  },
+  {
+   "title": "Applied AI & Analytics Co-op, AI",
+   "category": null,
+   "source": "vansh",
+   "id": "41537d8d-4ebe-40f4-832c-453b58b7d664",
+   "expect": "-data"
+  },
+  {
+   "title": "Statistics & Data Analytics Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "7dc4ec01-5082-4ac8-a68a-fe8400ca9bae",
+   "expect": "-data"
+  },
+  {
+   "title": "Junior Business Intelligence Engineer Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "f788a4eb-bc30-4bf8-a4c8-ccdf6aa99216",
+   "expect": "-data"
+  },
+  {
+   "title": "Environment Intern - Health & Safety Training & Analytics",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "f8463480-8941-40af-8b73-163d87c37eea",
+   "expect": "-data"
+  },
+  {
+   "title": "Data Engineer Intern, Data Engineering & Business Intelligence",
+   "category": null,
+   "source": "vansh",
+   "id": "5c613e89-25cc-4acf-9d4d-b59e1a5fa4bb",
+   "expect": "+backend"
+  },
+  {
+   "title": "Data, Analytics & Technology Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "670a3bc0-c6b9-4394-bc8e-f77c2153c9b6",
+   "expect": "-data"
+  },
+  {
+   "title": "Design Verification Engineer Intern",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "ddc2211a-2748-4507-a40b-b91b5d3d65df",
+   "expect": "-category:hardware"
+  },
+  {
+   "title": "SSD Hardware Engineering Intern",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "558d0964-380d-4898-ab24-3a3cfddd5c16",
+   "expect": "-category:hardware"
+  },
+  {
+   "title": "Analog Design Verification Engineer Intern",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "e9dda23d-3911-472d-bbd5-7edadfd89abc",
+   "expect": "-category:hardware"
+  },
+  {
+   "title": "DRAM Device Engineer Intern",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "1073c518-7670-4619-b31d-082f33524ec8",
+   "expect": "-category:hardware"
+  },
+  {
+   "title": "RF Design Automation & Validation Co-op",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "d244d1c5-bf4e-4c87-8937-389487c2f16f",
+   "expect": "-category:hardware"
+  },
+  {
+   "title": "Predoctoral Appointee Intern - Microelectronics",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "bd1424ab-deab-4fca-95a5-b88014b6d4b1",
+   "expect": "-category:hardware"
+  },
+  {
+   "title": "FPGA Engineer Intern",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "48263b7f-c07b-458b-99a8-4af5e13edd67",
+   "expect": "-category:hardware"
+  },
+  {
+   "title": "Postdoctoral Appointee Intern - Bioimaging",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "d7644495-ed8e-461e-bb15-55188972ef72",
+   "expect": "-category:hardware"
+  },
+  {
+   "title": "Optical Engineer Intern",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "46fa0b0a-8927-47bf-93da-e5e524742c76",
+   "expect": "-category:hardware"
+  },
+  {
+   "title": "IC Validation Engineer Intern - MS - Multiple Teams",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "72a95a86-9b4f-436c-b408-21eafc8a80fb",
+   "expect": "-category:hardware"
+  },
+  {
+   "title": "Analog Design Intern",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "d465e805-2cdd-4603-91ee-c3ab0991e120",
+   "expect": "-category:hardware"
+  },
+  {
+   "title": "Silicon Validation Engineer Intern - AI Hardware",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "2e0213a1-7000-4405-b12c-fcc9b0f4ccec",
+   "expect": "-category:hardware"
+  },
+  {
+   "title": "Quantum Architecture Intern",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "4821a95a-0b10-4b1b-abd4-9329a3684260",
+   "expect": "-category:hardware"
+  },
+  {
+   "title": "Mixed Signal Design Intern",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "78faf2f2-9391-4542-b593-468ce69a67b5",
+   "expect": "-category:hardware"
+  },
+  {
+   "title": "Technical Product Manager Intern",
+   "category": "Product",
+   "source": "simplify",
+   "id": "fedc9268-dfe7-4d88-9700-02a53f0ee30f",
+   "expect": "-category:product"
+  },
+  {
+   "title": "Product Management Intern - Digital Product",
+   "category": "Product",
+   "source": "simplify",
+   "id": "f9a08de0-d633-4b19-b444-8002689fc795",
+   "expect": "-category:product"
+  },
+  {
+   "title": "Product Manager MBA Intern - Enterprise AI",
+   "category": "Product",
+   "source": "simplify",
+   "id": "84e89809-7a6b-4a28-a695-b43483c24005",
+   "expect": "-category:product"
+  },
+  {
+   "title": "Product Management Space Compute MBA Intern",
+   "category": "Product",
+   "source": "simplify",
+   "id": "4cec3a9e-4a83-41b6-a729-5b0f9c011653",
+   "expect": "-category:product"
+  },
+  {
+   "title": "Product Analyst Intern",
+   "category": "Product",
+   "source": "simplify",
+   "id": "25fa3cf0-19e1-48c4-a10b-cd91ace49138",
+   "expect": "-category:product"
+  },
+  {
+   "title": "Store Brands Corporate Internship",
+   "category": "Product",
+   "source": "simplify",
+   "id": "a67555c6-f59e-4950-833b-08c923e8a03f",
+   "expect": "-category:product"
+  },
+  {
+   "title": "Product Engineer Intern - Applications Engineering",
+   "category": "Product",
+   "source": "simplify",
+   "id": "2316ee23-75b8-4147-a14b-ad5d1ec67ede",
+   "expect": "-category:product"
+  },
+  {
+   "title": "Product Manager Intern - Pgc",
+   "category": "Product",
+   "source": "simplify",
+   "id": "9461eef2-85ff-4810-8147-6cf294000c7d",
+   "expect": "-category:product"
+  },
+  {
+   "title": "Financial Engineering Intern",
+   "category": "Quant",
+   "source": "simplify",
+   "id": "250d23ea-4c82-413f-bedb-7f82372f758d",
+   "expect": "-category:quant"
+  },
+  {
+   "title": "Major League Operations Intern",
+   "category": "Quant",
+   "source": "simplify",
+   "id": "89b632ca-025b-4c90-b519-c1352a3b37ca",
+   "expect": "-category:quant"
+  },
+  {
+   "title": "Execution Research Intern - Systematic Execution Research",
+   "category": "Quant",
+   "source": "simplify",
+   "id": "6bf208b3-1def-44fa-9e24-7267299081d7",
+   "expect": "-category:quant"
+  },
+  {
+   "title": "Quant Modelling Intern",
+   "category": "Quant",
+   "source": "simplify",
+   "id": "5b9c1eae-8d15-422a-bb49-40a787564d29",
+   "expect": "-category:quant"
+  },
+  {
+   "title": "Model Risk Intern",
+   "category": "Quant",
+   "source": "simplify",
+   "id": "3f6f3c3f-ab30-4eb2-8850-8972c51c2a89",
+   "expect": "-category:quant"
+  },
+  {
+   "title": "Summer Analyst Intern",
+   "category": "Quant",
+   "source": "simplify",
+   "id": "b6a6b28f-c858-4ef8-b6b4-aeda2206e9ad",
+   "expect": "-category:quant"
+  },
+  {
+   "title": "Machine Learning Research Associate Intern",
+   "category": "Quant",
+   "source": "simplify",
+   "id": "070b4427-8ef3-41a7-95a5-fdb0b312a355",
+   "expect": "-category:quant"
+  },
+  {
+   "title": "Economic Analysis Intern",
+   "category": "Quant",
+   "source": "simplify",
+   "id": "cddf0537-9b21-4770-adaa-6b460f78ddb8",
+   "expect": "-category:quant"
+  },
+  {
+   "title": "Business Analyst Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "2dcc58d5-e980-425f-8373-76d26b5546c2",
+   "expect": "-analyst"
+  },
+  {
+   "title": "Energy Analyst Intern - Economics",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "43906c1b-7f09-425f-89c4-c110033758ce",
+   "expect": "-analyst"
+  },
+  {
+   "title": "Investment Analyst Intern, Point72 Academy",
+   "category": null,
+   "source": "vansh",
+   "id": "2d295ad5-b2e7-4771-98ad-e40ef675596e",
+   "expect": "-analyst"
+  },
+  {
+   "title": "Business Systems Analyst Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "b5d2c671-2d7d-4a2a-9ecb-c337c83d591c",
+   "expect": "-analyst"
+  },
+  {
+   "title": "Summer Analyst Intern - Multiple Teams",
+   "category": "Software",
+   "source": "simplify",
+   "id": "ed7434b9-376e-4899-b642-573225c9c7c9",
+   "expect": "-analyst"
+  },
+  {
+   "title": "Customer Experience Service Center Analyst Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "2c39041e-16a9-4628-af94-d7b2bf79c76a",
+   "expect": "-analyst"
+  },
+  {
+   "title": "Yield Analyst Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "07255f06-1e08-4a67-abbf-a8dac5a584c7",
+   "expect": "-analyst"
+  },
+  {
+   "title": "Associate Zero Trust Information Security Analyst Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "3aaefc3a-6ff3-4203-90b4-847361f08fb9",
+   "expect": "-analyst"
+  },
+  {
+   "title": "User Experience Engineer Intern - PhD - Summer 2027",
+   "category": "Software",
+   "source": "simplify",
+   "id": "05b3642e-a1c8-4a0a-b252-24530e109900",
+   "expect": "-degree"
+  },
+  {
+   "title": "PhD Intern - Software Engineer - Graphics",
+   "category": "Software",
+   "source": "simplify",
+   "id": "b6d8ec76-80b9-4666-8292-eba8abebdca5",
+   "expect": "-degree"
+  },
+  {
+   "title": "Applied Research Intern PhD / Graduate Co-op",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "d61f0f42-99b5-4c9d-a8bf-5561238b3014",
+   "expect": "-degree"
+  },
+  {
+   "title": "Master's Data Science Internship",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "39789fe8-b64d-4aff-bb17-79a513e6a2e7",
+   "expect": "-degree"
+  },
+  {
+   "title": "Machine Learning Engineer Intern - E-Commerce Risk Control - PhD",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "20db6da0-8e69-4119-8287-080208c765ec",
+   "expect": "-degree"
+  },
+  {
+   "title": "Research Intern - PhD",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "e3dc5e7f-9828-4121-8b6f-6d45091a92a4",
+   "expect": "-degree"
+  },
+  {
+   "title": "Research Scientist Intern - Machine Learning for Robotics - PhD",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "eb47b4bd-478d-4927-b07e-73fddb9c1edd",
+   "expect": "-degree"
+  },
+  {
+   "title": "PhD Research Intern - Generalist Embodied Agents Research",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "55a28a09-e8b9-4af7-bec5-c02f4642f6f2",
+   "expect": "-degree"
+  },
+  {
+   "title": "Financial Modeling & Analysis Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "3c3da8b8-0e6c-422a-b982-8251c24ff97c",
+   "expect": "-business"
+  },
+  {
+   "title": "Business Analytics Intern - Commercial Sales",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "24f80a07-2d53-4894-b292-c388a8f82102",
+   "expect": "-business"
+  },
+  {
+   "title": "Procurement Transformation Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "e85773e5-be39-450d-a53f-459b77948b4d",
+   "expect": "-business"
+  },
+  {
+   "title": "Finance Data Analyst Intern - Finance",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "f250aee1-baf7-4cf5-8963-1a8276aad0de",
+   "expect": "-business"
+  },
+  {
+   "title": "Sales Research Insights Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "78a35ded-3ce4-4799-b09c-79fef31c42f9",
+   "expect": "-business"
+  },
+  {
+   "title": "Sales Analytics Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "326100ad-000e-45bb-b619-347263128bdc",
+   "expect": "-business"
+  },
+  {
+   "title": "Finance Co-op",
+   "category": "Software",
+   "source": "simplify",
+   "id": "81b53a9d-31ff-4481-83c9-87505d06dbab",
+   "expect": "-business"
+  },
+  {
+   "title": "Marketing & Operations Analytics Co-op - Strategy & Analytics",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "d96c7046-d27a-4556-802b-4ae6a576f5e4",
+   "expect": "-business"
+  },
+  {
+   "title": "ASIC Verification Engineer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "a04c9300-7c6d-40f9-b5a4-c9314199f57f",
+   "expect": "-hardware"
+  },
+  {
+   "title": "Electrical Design Automation Intern, AI & EDA Automation",
+   "category": null,
+   "source": "vansh",
+   "id": "2fc8d318-737f-4ff8-96aa-a7d54581a443",
+   "expect": "-hardware"
+  },
+  {
+   "title": "FPGA Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "f09ce418-abc9-4aa1-aa21-9436909f9bc6",
+   "expect": "-hardware"
+  },
+  {
+   "title": "Analog IC Design Co-op",
+   "category": null,
+   "source": "vansh",
+   "id": "44104ee9-5f26-4f8c-8930-f566b6c5812b",
+   "expect": "-hardware"
+  },
+  {
+   "title": "Hardware Technologies Engineering Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "303ebbbf-d118-4656-a544-abce3e5efd96",
+   "expect": "-hardware"
+  },
+  {
+   "title": "CST Application Engineer Intern, Silicon",
+   "category": null,
+   "source": "vansh",
+   "id": "be3bddf8-0116-4d05-92c4-87291b45a966",
+   "expect": "-hardware"
+  },
+  {
+   "title": "Foundation IP Design Verification Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "2e6f2e12-121d-4302-b653-b54d5d72cead",
+   "expect": "-hardware"
+  },
+  {
+   "title": "AI Hardware Optimization Engineer Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "3cbca3ae-aa1c-41b7-81c8-5ecc4d2c1a55",
+   "expect": "-hardware"
+  },
+  {
+   "title": "SSD Firmware Engineer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "5246dcfb-4db5-4a2a-86e3-28dc296279ae",
+   "expect": "-firmware"
+  },
+  {
+   "title": "SSD Firmware Intern, CICD",
+   "category": null,
+   "source": "vansh",
+   "id": "8d47e017-e0b5-4a84-9ec3-cc6a02c62498",
+   "expect": "-firmware"
+  },
+  {
+   "title": "Firmware Engineer Intern, New Programs Engineering",
+   "category": null,
+   "source": "vansh",
+   "id": "f07c417b-6525-4088-a30e-156071ec9b88",
+   "expect": "-firmware"
+  },
+  {
+   "title": "Firmware Engineer Co-op",
+   "category": null,
+   "source": "vansh",
+   "id": "f8f1906f-6ba3-4a0b-94b3-17d1f999d59e",
+   "expect": "-firmware"
+  },
+  {
+   "title": "Internship - Software Integration Engineer - Factory Firmware Team - Winter/Spring 2027",
+   "category": "Software",
+   "source": "simplify",
+   "id": "f738e9df-005d-49b2-b408-266feeacf24b",
+   "expect": "+general"
+  },
+  {
+   "title": "SSD Firmware Development Engineer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "4f2b4ed6-7e7f-47ac-b8b5-08d99a18d8a3",
+   "expect": "-firmware"
+  },
+  {
+   "title": "Quantitative Trader Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "da4804e5-799e-4dad-9c6f-b29d6ab45cc2",
+   "expect": "-quant"
+  },
+  {
+   "title": "Quant Developer / Quant Research Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "f1171acb-b43c-460e-bbdf-ae21af04f68c",
+   "expect": "-quant"
+  },
+  {
+   "title": "IT Quantum Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "33b2110a-717f-4531-a666-36b4faee7dfc",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Quant Trading Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "bb65ddcd-a17c-4ccf-bb76-47ed7a6ab47d",
+   "expect": "-quant"
+  },
+  {
+   "title": "Quantitative Research Analyst Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "f3fb8458-485f-44e1-87c1-96f7637198b4",
+   "expect": "-quant"
+  },
+  {
+   "title": "Quantitative Research Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "1388d27b-abcf-4c16-8467-f5f2b7b8b950",
+   "expect": "-quant"
+  },
+  {
+   "title": "Product Manager Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "1a10ea70-7d94-49ca-9c63-d6cd5dcdfdb1",
+   "expect": "-management"
+  },
+  {
+   "title": "GEO Content Product Manager Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "9594cb40-208a-48a8-9fe8-0aa9c0f7a519",
+   "expect": "-management"
+  },
+  {
+   "title": "Product Operations Project Intern - Search Model Data",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "5b5c0a7b-0ccc-4995-b825-529ecad4e2f1",
+   "expect": "-management"
+  },
+  {
+   "title": "Product Owner Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "918eeed3-726a-4b94-9ff7-6bf65eae0840",
+   "expect": "-management"
+  },
+  {
+   "title": "Front-End UX Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "1a095334-cadd-4605-9ae0-88fc3127d269",
+   "expect": "+fullstack"
+  },
+  {
+   "title": "Product Design Engineer Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "e43ab7d3-bac2-4080-8bf8-7e08a9dc50f4",
+   "expect": "-design"
+  },
+  {
+   "title": "UX Prototype Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "04e3e709-6116-4827-8ce4-ca1cdfcfa6cf",
+   "expect": "-design"
+  },
+  {
+   "title": "UX Prototype Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "a90a96c0-8c47-48c4-8ea4-53fc552027f3",
+   "expect": "-design"
+  },
+  {
+   "title": "Robotics Engineer / Lab Technician Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "354c0758-802d-4ab5-8ee4-879e6d627e89",
+   "expect": "-support"
+  },
+  {
+   "title": "Geographic Information System Technician Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "164916d3-98e1-4f1c-bc01-3f2f4630800c",
+   "expect": "-support"
+  },
+  {
+   "title": "Site Reliability Engineering Metrics Analyst Intern",
+   "category": null,
+   "source": "simplify",
+   "id": "3debc5b2-10a8-43ec-a80d-01284e512962",
+   "expect": "-analyst"
+  },
+  {
+   "title": "R&D Business Insights & Performance Intern",
+   "category": "AI/ML/Data",
+   "source": "simplify",
+   "id": "42318e96-d742-4296-a6bd-0882841b3b66",
+   "expect": "-no-match"
+  },
+  {
+   "title": "Application Development Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "8f54626a-f590-48a7-8b7a-d02e71c8edac",
+   "expect": "+general"
+  },
+  {
+   "title": "Software Engineering Intern",
+   "category": "Hardware",
+   "source": "simplify",
+   "id": "7573d2bf-3ae3-4b31-b465-be8fa908525e",
+   "expect": "+general"
+  },
+  {
+   "title": "AI Platform Engineer Intern, Enterprise AI Enablement",
+   "category": null,
+   "source": "vansh",
+   "id": "20bd4844-3c35-4952-be2f-f61202d20fb6",
+   "expect": "+ml"
+  },
+  {
+   "title": "Software Engineer Intern, AI Inference Systems",
+   "category": null,
+   "source": "vansh",
+   "id": "500651ab-57e3-4721-b7ad-ff18b0cad169",
+   "expect": "+ml"
+  },
+  {
+   "title": "Application Programmer Analyst Intern",
+   "category": "Software",
+   "source": "simplify",
+   "id": "89b883c0-d9ea-4bbc-88ff-bbf37d853bcd",
+   "expect": "-analyst"
+  },
+  {
+   "title": "Application Programmer Analyst Intern",
+   "category": null,
+   "source": "vansh",
+   "id": "5c4e352b-e843-46bd-a824-0f9763d777cc",
+   "expect": "-analyst"
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+  "name": "internship-radar",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/check-env.mjs && vite build",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "measure": "vitest run --config measure/vitest.config.ts",
+    "local": "vite build && rolldown dev/local-server.ts --platform node --format esm --external @upstash/redis --external web-push -o dev/.out/local-server.mjs && node dev/.out/local-server.mjs",
+    "operator": "rolldown scripts/operator.ts --platform node --format esm --external @upstash/redis -o dev/.out/operator.mjs && node dev/.out/operator.mjs",
+    "provision": "rolldown scripts/provision.ts --platform node --format esm --external web-push -o dev/.out/provision.mjs >&2 && node dev/.out/provision.mjs"
+  },
+  "dependencies": {
+    "@upstash/redis": "1.41.1",
+    "@vercel/functions": "3.12.2",
+    "@vercel/schedules": "0.0.4",
+    "fflate": "0.8.4",
+    "preact": "11.3.0",
+    "web-push": "4.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@preact/preset-vite": "2.10.6",
+    "@types/node": "26.6.11",
+    "@types/web-push": "3.6.4",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}

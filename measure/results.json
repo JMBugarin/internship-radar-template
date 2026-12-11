@@ -1,0 +1,384 @@
+{
+  "scheduled delivery, 21:45": {
+    "commands": 58,
+    "productionCommands": 60,
+    "requestBytes": 57186,
+    "responseBytes": 21371,
+    "by": {
+      "hset": 9,
+      "hmget": 13,
+      "zrange": 2,
+      "zcount": 1,
+      "zadd": 4,
+      "eval": 5,
+      "type": 6,
+      "hget": 1,
+      "hgetall": 9,
+      "mset": 1,
+      "mget": 1,
+      "zrevrangebyscore": 2,
+      "hdel": 2,
+      "zrem": 2
+    }
+  },
+  "scheduled delivery, admitted, both sources 304 (mean of 29)": {
+    "commands": 65,
+    "productionCommands": 67,
+    "requestBytes": 57186,
+    "responseBytes": 21387,
+    "by": {}
+  },
+  "scheduled delivery, duplicate (mean of 29)": {
+    "commands": 10,
+    "productionCommands": 11,
+    "requestBytes": 27210,
+    "responseBytes": 43,
+    "by": {}
+  },
+  "scheduled delivery, admitted, first of the day (overnight pruning)": {
+    "commands": 72,
+    "productionCommands": 74,
+    "requestBytes": 55207,
+    "responseBytes": 21387,
+    "by": {
+      "hset": 9,
+      "hmget": 13,
+      "del": 1,
+      "zrange": 2,
+      "zcount": 1,
+      "zadd": 4,
+      "zrangebyscore": 4,
+      "eval": 5,
+      "type": 7,
+      "hget": 1,
+      "hgetall": 9,
+      "mset": 1,
+      "mget": 1,
+      "zremrangebyscore": 3,
+      "zrevrangebyscore": 2,
+      "hdel": 5,
+      "zrem": 4
+    }
+  },
+  "scheduled delivery, duplicate (terminal)": {
+    "commands": 10,
+    "productionCommands": 11,
+    "requestBytes": 27197,
+    "responseBytes": 43,
+    "by": {
+      "hset": 3,
+      "hmget": 2,
+      "zrange": 1,
+      "zadd": 1,
+      "eval": 1,
+      "type": 1,
+      "hget": 1
+    }
+  },
+  "scheduled delivery, admitted, one accepted body": {
+    "commands": 74,
+    "productionCommands": 76,
+    "requestBytes": 55484,
+    "responseBytes": 14686,
+    "by": {
+      "hset": 10,
+      "hmget": 13,
+      "del": 1,
+      "zrange": 2,
+      "zcount": 1,
+      "zadd": 4,
+      "zrangebyscore": 4,
+      "eval": 5,
+      "type": 8,
+      "hget": 1,
+      "hgetall": 9,
+      "mset": 1,
+      "mget": 1,
+      "zremrangebyscore": 3,
+      "zrevrangebyscore": 2,
+      "hdel": 5,
+      "zrem": 4
+    }
+  },
+  "status poll, idle": {
+    "commands": 3,
+    "productionCommands": 3,
+    "requestBytes": 192,
+    "responseBytes": 4278,
+    "by": {
+      "incrby": 1,
+      "exists": 1,
+      "hgetall": 1
+    }
+  },
+  "listings read": {
+    "commands": 9,
+    "productionCommands": 9,
+    "requestBytes": 1119,
+    "responseBytes": 4867,
+    "by": {
+      "exists": 1,
+      "eval": 2,
+      "hgetall": 3,
+      "set": 1,
+      "get": 2
+    }
+  },
+  "refresh request": {
+    "commands": 11,
+    "productionCommands": 12,
+    "requestBytes": 13411,
+    "responseBytes": 104,
+    "by": {
+      "hset": 2,
+      "hmget": 2,
+      "zcount": 2,
+      "zadd": 1,
+      "exists": 1,
+      "eval": 1,
+      "type": 1,
+      "hdel": 1
+    }
+  },
+  "manual scan, both sources 304": {
+    "commands": 46,
+    "productionCommands": 48,
+    "requestBytes": 52755,
+    "responseBytes": 15719,
+    "by": {
+      "hset": 8,
+      "hmget": 11,
+      "zrange": 2,
+      "zcount": 2,
+      "zadd": 2,
+      "eval": 5,
+      "type": 2,
+      "hgetall": 9,
+      "mset": 1,
+      "mget": 1,
+      "zrevrangebyscore": 1,
+      "hdel": 2
+    }
+  },
+  "status poll with the latest request": {
+    "commands": 3,
+    "productionCommands": 3,
+    "requestBytes": 192,
+    "responseBytes": 4627,
+    "by": {
+      "incrby": 1,
+      "exists": 1,
+      "hgetall": 1
+    }
+  },
+  "manual scan, one accepted body": {
+    "commands": 50,
+    "productionCommands": 52,
+    "requestBytes": 55851,
+    "responseBytes": 15729,
+    "by": {
+      "hset": 9,
+      "hmget": 12,
+      "del": 1,
+      "zrange": 2,
+      "zcount": 2,
+      "zadd": 2,
+      "eval": 5,
+      "type": 3,
+      "hgetall": 9,
+      "mset": 1,
+      "mget": 1,
+      "zrevrangebyscore": 1,
+      "hdel": 2
+    }
+  },
+  "status poll with an older request": {
+    "commands": 6,
+    "productionCommands": 6,
+    "requestBytes": 1072,
+    "responseBytes": 4751,
+    "by": {
+      "hmget": 2,
+      "incrby": 1,
+      "exists": 1,
+      "eval": 1,
+      "hgetall": 1
+    }
+  },
+  "hide": {
+    "commands": 16,
+    "productionCommands": 17,
+    "requestBytes": 3468,
+    "responseBytes": 254,
+    "by": {
+      "hset": 4,
+      "hmget": 3,
+      "exists": 1,
+      "eval": 3,
+      "type": 1,
+      "hget": 1,
+      "hgetall": 1,
+      "set": 1,
+      "get": 1
+    }
+  },
+  "unhide (undo)": {
+    "commands": 12,
+    "productionCommands": 12,
+    "requestBytes": 2150,
+    "responseBytes": 79,
+    "by": {
+      "hset": 2,
+      "hmget": 1,
+      "exists": 1,
+      "eval": 1,
+      "type": 2,
+      "hget": 2,
+      "hgetall": 1,
+      "hdel": 2
+    }
+  },
+  "settings read": {
+    "commands": 4,
+    "productionCommands": 4,
+    "requestBytes": 496,
+    "responseBytes": 43,
+    "by": {
+      "hmget": 2,
+      "exists": 1,
+      "eval": 1
+    }
+  },
+  "status poll that starts a dispatch (two devices)": {
+    "commands": 51,
+    "productionCommands": 53,
+    "requestBytes": 14857,
+    "responseBytes": 12297,
+    "by": {
+      "hset": 9,
+      "hmget": 5,
+      "incrby": 1,
+      "exists": 1,
+      "eval": 6,
+      "hget": 18,
+      "hgetall": 10,
+      "get": 1
+    }
+  },
+  "scheduled scan and dispatch (two devices)": {
+    "commands": 127,
+    "productionCommands": 131,
+    "requestBytes": 71370,
+    "responseBytes": 26395,
+    "by": {
+      "hset": 22,
+      "hmget": 18,
+      "del": 1,
+      "zrange": 2,
+      "zcount": 1,
+      "zadd": 4,
+      "zrangebyscore": 4,
+      "eval": 11,
+      "type": 10,
+      "hget": 19,
+      "hgetall": 18,
+      "mset": 1,
+      "mget": 1,
+      "zremrangebyscore": 3,
+      "zrevrangebyscore": 2,
+      "hdel": 5,
+      "zrem": 4,
+      "get": 1
+    }
+  },
+  "scheduled scan with a conflict reread": {
+    "commands": 86,
+    "productionCommands": 90,
+    "requestBytes": 82082,
+    "responseBytes": 37870,
+    "by": {
+      "hset": 13,
+      "hmget": 19,
+      "zrange": 2,
+      "zcount": 1,
+      "zadd": 4,
+      "eval": 10,
+      "type": 7,
+      "hget": 2,
+      "hgetall": 19,
+      "mset": 1,
+      "mget": 2,
+      "zrevrangebyscore": 2,
+      "hdel": 2,
+      "zrem": 2
+    }
+  },
+  "status dispatch with 900 retained outbox entries": {
+    "commands": 36,
+    "productionCommands": 38,
+    "requestBytes": 10769,
+    "responseBytes": 341401,
+    "by": {
+      "hset": 5,
+      "hmget": 4,
+      "incrby": 1,
+      "exists": 1,
+      "eval": 5,
+      "hget": 9,
+      "hgetall": 10,
+      "get": 1
+    }
+  },
+  "hide, watchlist opening": {
+    "commands": 16,
+    "productionCommands": 17,
+    "requestBytes": 3471,
+    "responseBytes": 632,
+    "by": {
+      "hset": 4,
+      "hmget": 3,
+      "exists": 1,
+      "eval": 3,
+      "type": 1,
+      "hget": 1,
+      "hgetall": 1,
+      "set": 1,
+      "get": 1
+    }
+  },
+  "rejected listings read": {
+    "commands": 3,
+    "productionCommands": 3,
+    "requestBytes": 491,
+    "responseBytes": 40,
+    "by": {
+      "exists": 1,
+      "eval": 1,
+      "get": 1
+    }
+  },
+  "rejected status read": {
+    "commands": 2,
+    "productionCommands": 2,
+    "requestBytes": 157,
+    "responseBytes": 31,
+    "by": {
+      "incrby": 1,
+      "exists": 1
+    }
+  },
+  "login": {
+    "commands": 10,
+    "productionCommands": 10,
+    "requestBytes": 3068,
+    "responseBytes": 42,
+    "by": {
+      "hset": 1,
+      "del": 1,
+      "eval": 2,
+      "hgetall": 1,
+      "set": 3,
+      "get": 2
+    }
+  }
+}

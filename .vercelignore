@@ -1,0 +1,11 @@
+# Never upload private or local-only files.
+.private/
+.env*
+.git/
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+dev/.out/
+dev/.cert/
