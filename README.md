@@ -8,7 +8,7 @@ Out of the box it looks for **software engineering** internships, using two GitH
 
 | File | What it's for |
 | --- | --- |
-| `SETUP_PROMPT.md` | A full set of instructions to paste into a coding agent. It converts the radar to business internships and puts it online for you. |
+| `SETUP_PROMPT.md` | A full set of instructions to paste into a coding agent or chat app. It makes your copy, converts the radar to business internships and puts it online for you. |
 | `SETUP.md` | Click-by-click steps to put the software-engineering version online yourself. |
 | `TWEAKS.md` | Which file to change for locations, scan times, role types, the watchlist and your résumé profile. |
 | `profile.example.json` | The shape of the résumé profile the radar uses for ranking. Your real one is never committed. |
@@ -18,7 +18,7 @@ Out of the box it looks for **software engineering** internships, using two GitH
 
 1. On this repository's GitHub page, click **Use this template**, then **Create a new repository**.
 2. Choose your own account, name it, and pick **Private**.
-3. Follow `SETUP_PROMPT.md` (business roles) or `SETUP.md` (software roles as they are).
+3. Follow `SETUP.md` for software roles as they are. For business roles, skip these steps: paste `SETUP_PROMPT.md` into a coding agent or chat app and it handles everything, including the copy.
 
 ## Privacy
 

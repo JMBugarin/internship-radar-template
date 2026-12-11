@@ -1,14 +1,27 @@
 # Setup prompt: business internships
 
-**How to use it.**
-1. Make your own private copy of this repository (see `README.md`).
-2. Open your copy in a coding agent that can run commands. A GitHub Codespace works: **Code** → **Codespaces** → **Create codespace on main**.
-3. Copy everything below the line and paste it in as your first message.
-4. Answer its questions. Expect an hour or two, mostly waiting.
+**How to use it.** Paste everything below the line into a coding agent or chat app as your first message. Expect an hour or two.
 
 ---
 
-I'm a business major. This repository is my private copy of Internship Radar, a website built for software-engineering internships. Convert it to find **business internships** for me, then put it online on free plans. I'm not a programmer, so do the technical work yourself. Only ask me for decisions, account sign-ups and things only I know. For each sign-up, give me click-by-click browser steps.
+I'm a business major and not a programmer. Internship Radar (https://github.com/JMBugarin/internship-radar-template) is a website built for software-engineering internships. Make me my own copy, convert it to find **business internships**, and put it online on free plans. Only ask me for decisions, account sign-ups and things only I know. For each sign-up, give me click-by-click browser steps.
+
+## How we work
+
+- **If you can run commands and edit files in my copy of the repository**, do all the work yourself.
+- **If you can't** (for example, you're a chat app), be my guide. Give me one step at a time:
+  - Give me the exact text to paste into my Codespace terminal, or the exact change to make to a file.
+  - Wait for me to report what happened before moving on.
+  - For code changes, give me a single command that writes the whole new file, so I never edit code by hand.
+- If you can't open links, tell me to open https://raw.githubusercontent.com/JMBugarin/internship-radar-template/main/SETUP_PROMPT.md and paste its text to you.
+
+## Step 0: Get my own copy
+
+Skip this step if you're already running inside my own copy of the repository. Otherwise walk me through it:
+1. Create a free GitHub account at https://github.com/signup, if I don't have one.
+2. Open https://github.com/JMBugarin/internship-radar-template and click **Use this template** → **Create a new repository**. Pick my account, name it `internship-radar`, choose **Private**, and click **Create repository**.
+3. In my new repository, click **Code** → **Codespaces** → **Create codespace on main**. This opens a code editor in the browser with a terminal at the bottom. It's free for a limited number of hours each month.
+4. If I'm using a coding agent, help me start it in that Codespace's terminal, then continue there.
 
 ## Ground rules
 
@@ -35,6 +48,7 @@ Read `README.md`, `SETUP.md`, `TWEAKS.md` and `SPEC.md`. Then run:
 
 ```sh
 npm ci
+mkdir -p .private && chmod 700 .private
 docker compose -f dev/compose.yaml up -d
 npm run typecheck
 npm test
@@ -52,7 +66,7 @@ Ask these in one short message, with suggested defaults:
 4. **Companies.** Companies to always show (watchlist), with ideas by family: banks, Big 4, consulting firms, consumer brands. Also any companies to hide (blocklist).
 5. **Time zone and scan hours.** The default is every 30 minutes, 08:00–22:00 Pacific.
 6. **Alert email.** An email address for the phone-alert sender field (`VAPID_SUBJECT`). It's never shown publicly.
-7. **Résumé.** Have me put my résumé in `.private/` (PDF, DOCX or text) and tell you the filename. Don't ask me to paste it.
+7. **Résumé.** If you can read files, have me drag my résumé (PDF, DOCX or text) into the Codespace's `.private/` folder and tell you the filename. If you're a chat app, I'll paste its text. Either way I'll leave out my phone, address and email.
 
 ## Step 3: Replace the sources
 
@@ -107,7 +121,7 @@ If one fails, search GitHub for a replacement with machine-readable data and an 
 
 ## Step 6: Put it online
 
-Follow `SETUP.md` steps 1–5 with me. Run the commands yourself in this terminal, and give me the browser steps for my parts:
+Follow `SETUP.md` steps 1–5 with me. Run the commands yourself, or give them to me to paste if you're guiding me. Give me the browser steps for my parts:
 - the Vercel sign-up;
 - `vercel login` approval;
 - creating the free Upstash database from the Vercel project's Storage tab, connected to Production only.
