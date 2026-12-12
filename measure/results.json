@@ -2,8 +2,8 @@
   "scheduled delivery, 21:45": {
     "commands": 58,
     "productionCommands": 60,
-    "requestBytes": 57162,
-    "responseBytes": 21347,
+    "requestBytes": 57174,
+    "responseBytes": 21379,
     "by": {
       "hset": 9,
       "hmget": 13,
@@ -24,8 +24,8 @@
   "scheduled delivery, admitted, both sources 304 (mean of 29)": {
     "commands": 65,
     "productionCommands": 67,
-    "requestBytes": 57162,
-    "responseBytes": 21363,
+    "requestBytes": 57174,
+    "responseBytes": 21395,
     "by": {}
   },
   "scheduled delivery, duplicate (mean of 29)": {
@@ -38,8 +38,8 @@
   "scheduled delivery, admitted, first of the day (overnight pruning)": {
     "commands": 72,
     "productionCommands": 74,
-    "requestBytes": 55195,
-    "responseBytes": 21363,
+    "requestBytes": 55211,
+    "responseBytes": 21395,
     "by": {
       "hset": 9,
       "hmget": 13,
@@ -78,8 +78,8 @@
   "scheduled delivery, admitted, one accepted body": {
     "commands": 74,
     "productionCommands": 76,
-    "requestBytes": 55490,
-    "responseBytes": 14674,
+    "requestBytes": 55498,
+    "responseBytes": 14690,
     "by": {
       "hset": 10,
       "hmget": 13,
@@ -143,8 +143,8 @@
   "manual scan, both sources 304": {
     "commands": 46,
     "productionCommands": 48,
-    "requestBytes": 52743,
-    "responseBytes": 15707,
+    "requestBytes": 52739,
+    "responseBytes": 15727,
     "by": {
       "hset": 8,
       "hmget": 11,
@@ -174,8 +174,8 @@
   "manual scan, one accepted body": {
     "commands": 50,
     "productionCommands": 52,
-    "requestBytes": 55872,
-    "responseBytes": 15717,
+    "requestBytes": 55876,
+    "responseBytes": 15737,
     "by": {
       "hset": 9,
       "hmget": 12,
@@ -253,7 +253,7 @@
     "commands": 51,
     "productionCommands": 53,
     "requestBytes": 14857,
-    "responseBytes": 12305,
+    "responseBytes": 12297,
     "by": {
       "hset": 9,
       "hmget": 5,
@@ -268,8 +268,8 @@
   "scheduled scan and dispatch (two devices)": {
     "commands": 127,
     "productionCommands": 131,
-    "requestBytes": 71417,
-    "responseBytes": 26407,
+    "requestBytes": 71413,
+    "responseBytes": 26403,
     "by": {
       "hset": 22,
       "hmget": 18,
@@ -294,8 +294,8 @@
   "scheduled scan with a conflict reread": {
     "commands": 86,
     "productionCommands": 90,
-    "requestBytes": 82090,
-    "responseBytes": 37878,
+    "requestBytes": 82066,
+    "responseBytes": 37894,
     "by": {
       "hset": 13,
       "hmget": 19,
@@ -317,7 +317,7 @@
     "commands": 36,
     "productionCommands": 38,
     "requestBytes": 10769,
-    "responseBytes": 341409,
+    "responseBytes": 341401,
     "by": {
       "hset": 5,
       "hmget": 4,

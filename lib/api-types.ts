@@ -22,6 +22,8 @@ export interface Item {
   sources: SourceName[];
   /** Source posting date (ms), when a source states one. */
   postedAt?: number;
+  /** A repost: the earliest posting date (ms) of the closed listing it re-lists (SPEC 6.9). */
+  repostOf?: number;
   firstSeenAt: number;
   /** The opening's 72-hour boundary (age reference + 72 h). Past it, only a `keep` item stays. */
   expiresAt: number;

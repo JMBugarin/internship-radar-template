@@ -114,6 +114,8 @@ export interface FitInput {
   title: string;
   specialty: Specialty;
   firstSeenAt: number;
+  /** A repost is never fresh (SPEC 6.9). */
+  repostOf?: number;
 }
 
 export interface FitResult {
@@ -161,7 +163,7 @@ export function scoreOpening(p: LoadedProfile, o: FitInput, watchlist: readonly 
   const watch = watchedOpening(o, watchlist);
   const fit = Math.min(100, spec.weight + bonus + (watch ? 10 : 0));
   const strong = fit >= p.profile.strongThreshold;
-  const fresh = now - o.firstSeenAt <= 24 * HOUR;
+  const fresh = o.repostOf === undefined && now - o.firstSeenAt <= 24 * HOUR;
   const tier = strong && fresh ? 1 : strong ? 2 : fresh ? 3 : 4;
 
   const parts = [`${SPECIALTY_LABEL[o.specialty]} role: ${sentence(spec.evidence)}`];

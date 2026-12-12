@@ -21,6 +21,11 @@ export function Card(props: { item: Item; now: number; onHide?: () => void; onUn
             Still open
           </span>
         )}
+        {item.repostOf !== undefined && (
+          <span class="chip chip-repost" title={`A closed listing of this role was first posted ${dateOnly(item.repostOf)}.`}>
+            Reposted
+          </span>
+        )}
         {item.fit !== undefined && (
           <span class={`fit${item.strong ? ' fit-strong' : ''}`} title="Fit score from your résumé profile">
             {item.strong ? 'Strong · ' : ''}
@@ -37,7 +42,8 @@ export function Card(props: { item: Item; now: number; onHide?: () => void; onUn
         <span>{SPECIALTY_LABEL[item.specialty]}</span>
         <span>{item.platform}</span>
         {item.terms.length > 0 && <span>{item.terms.join(', ')}</span>}
-        {item.postedAt !== undefined && <span>Posted {dateOnly(item.postedAt)}</span>}
+        {item.postedAt !== undefined && <span>{item.repostOf !== undefined ? 'Reposted' : 'Posted'} {dateOnly(item.postedAt)}</span>}
+        {item.repostOf !== undefined && <span>First posted {dateOnly(item.repostOf)}</span>}
         <span>Found {when(item.firstSeenAt, now)}</span>
       </p>
       {item.explanation && <p class="why">{item.explanation}</p>}

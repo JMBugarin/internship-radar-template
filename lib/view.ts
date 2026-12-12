@@ -30,7 +30,8 @@ export function cardLive(card: Card, watchlist: readonly string[], now: number):
 
 export function toItem(card: Card, settings: Settings, profile: LoadedProfile | undefined, now: number): Item {
   const watchlist = watchedOpening(card, settings.watchlist);
-  const fresh = now - card.firstSeenAt <= FRESH_MS;
+  // A repost re-lists a role posted before, so it is never New (SPEC 6.9).
+  const fresh = card.repostOf === undefined && now - card.firstSeenAt <= FRESH_MS;
   const item: Item = {
     oid: card.oid,
     company: card.company,
@@ -50,6 +51,7 @@ export function toItem(card: Card, settings: Settings, profile: LoadedProfile | 
   };
   if (card.applyUrl) item.applyUrl = card.applyUrl;
   if (card.postedAt !== undefined) item.postedAt = card.postedAt;
+  if (card.repostOf !== undefined) item.repostOf = card.repostOf;
   if (profile) {
     const s = scoreOpening(profile, card, settings.watchlist, now);
     item.fit = s.fit;

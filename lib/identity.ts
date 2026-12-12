@@ -2,9 +2,10 @@
  * Grouping, durable opening identity, expiry and retention (SPEC 6.3-6.6).
  * Pure: the caller supplies listed rows, the previous state, the time and an ID source.
  */
-import type { Display, Row } from './candidates.js';
-import { normCompany } from './normalize.js';
-import { seasonsCompatible, type Season } from './terms.js';
+import { repostGapOk, sourceOf, type Display, type Row } from './candidates.js';
+import { locsCompatible } from './locations.js';
+import { matchTitle, normCompany } from './normalize.js';
+import { parseTerms, seasonsCompatible, termsCompatible, type Season, type Term } from './terms.js';
 import { type FlagCode, type Platform, type SourceName, type Specialty } from './types.js';
 
 export const EXPIRY_MS = 72 * 3_600_000;
@@ -43,11 +44,21 @@ export interface MemberRec {
   lastDirect?: string;
 }
 
+interface RepostEvidence {
+  first: number;
+  company: string;
+  title: string;
+  locs: string[];
+  terms: Term[];
+}
+
 export interface IdentityRec {
   kind: 'direct' | 'shortlink';
   firstSeenAt: number;
   ageRef: number;
   expiredAt?: number;
+  /** By supporting member, scoped to this opening even when a shortlink splits. */
+  reposts?: Record<string, RepostEvidence>;
   /** Alert reservation marker (SPEC 10.2). */
   alertId?: string;
   alertAt?: number;
@@ -105,6 +116,10 @@ export interface Card {
   members: string[];
   keys: string[];
   postedAt?: number;
+  /** Earliest qualifying closed posting date (SPEC 6.9). */
+  repostOf?: number;
+  /** Set only when the date comes from a source no longer shown. */
+  repostSource?: SourceName;
   firstSeenAt: number;
   expiresAt: number;
   flags: FlagCode[];
@@ -114,6 +129,11 @@ export interface Card {
    * of them is on the current watchlist the card stays past `expiresAt` (SPEC 6.8).
    */
   watch?: string[];
+}
+
+/** Source policy also covers retained dates, without adding a stale source chip. */
+export function contributingSources(card: Card): SourceName[] {
+  return card.repostSource ? [...card.sources, card.repostSource] : card.sources;
 }
 
 export interface AdvanceResult {
@@ -152,14 +172,10 @@ type Group = { kind: 'direct'; g: DirectGroup; oid?: string; isNew?: boolean } |
 
 const min = (a: number, b: number | null | undefined) => (b === null || b === undefined ? a : Math.min(a, b));
 
-function locsCompatible(a: readonly string[], b: readonly string[]): boolean {
-  if ((a.length === 1 && a[0] === '|us') || (b.length === 1 && b[0] === '|us')) return true;
-  return a.some((k) => b.includes(k));
-}
-
 function matches(v: Row, t: MatchTuple): boolean {
   const [company, title, locs, seasons, postedAt] = t;
-  if (!v.company || !v.title || v.company !== company || v.title !== title) return false;
+  const vt = matchTitle(v.title);
+  if (!v.company || !vt || v.company !== company || vt !== matchTitle(title)) return false;
   if (!locsCompatible(v.locs, locs)) return false;
   if (!seasonsCompatible(v.seasons, seasons)) return false;
   if (v.postedAt !== null && postedAt !== null && Math.abs(v.postedAt - postedAt) > PAIR_MS) return false;
@@ -234,6 +250,28 @@ export function advance(
     }
   }
 
+  // Revision 2 kept dates only in displays. Import them on their prior opening before
+  // the first full refresh can remove a row or its twin.
+  for (const r of previous.values()) {
+    if (r.display?.repostOf === undefined || r.display.repostMatch) continue;
+    const rec = st.members[r.member];
+    if (!rec || rec.placement?.kind === 'absorbed') continue;
+    const id = st.ids[rec.placement?.oid ?? rec.homeOid];
+    if (id) rememberRepost(id, r);
+  }
+  const prunable = (rec: MemberRec) => rec.absentSince !== undefined && usable(rec.source) && now >= rec.absentSince + RETAIN_MS;
+  // A purge or a corrected supporting row invalidates its evidence even off screen.
+  for (const id of Object.values(st.ids)) {
+    if (!id.reposts) continue;
+    for (const [m, evidence] of Object.entries(id.reposts)) {
+      const rec = st.members[m];
+      const row = listed.get(m);
+      const contradicted = row?.display && (row.postedAt === null || !repostGapOk(row.postedAt, evidence.first) || !fitsRepost(row, evidence));
+      if (!rec || prunable(rec) || contradicted) delete id.reposts[m];
+    }
+    if (!Object.keys(id.reposts).length) delete id.reposts;
+  }
+
   // 2. Direct groups (SPEC 6.3 step 1). An expired member that changed to a distinct group
   // keeps its tombstone and is held out of the new group (SPEC 6.5). Expiry is resolved at
   // this scan's time, so a boundary passed since the last scan counts too.
@@ -270,7 +308,7 @@ export function advance(
   type Target = { target: string; tuple: MatchTuple };
   const byName = new Map<string, Target[]>();
   const addTarget = (t: Target) => {
-    const k = `${t.tuple[0]}\u0000${t.tuple[1]}`;
+    const k = `${t.tuple[0]}\u0000${matchTitle(t.tuple[1])}`;
     const list = byName.get(k);
     if (list) list.push(t);
     else byName.set(k, [t]);
@@ -304,7 +342,7 @@ export function advance(
   for (const r of listed.values()) {
     if (r.source !== 'vansh') continue;
     const hits = new Set<string>();
-    for (const t of byName.get(`${r.company}\u0000${r.title}`) ?? []) if (matches(r, t.tuple)) hits.add(t.target);
+    for (const t of byName.get(`${r.company}\u0000${matchTitle(r.title)}`) ?? []) if (matches(r, t.tuple)) hits.add(t.target);
     const rec = st.members[r.member]!;
     if (hits.size > 1) {
       rec.placement = { kind: 'absorbed' };
@@ -532,7 +570,7 @@ export function advance(
     if (!card) continue;
     cards.push(card);
     current.add(oid);
-    if (grp.isNew && isDiscovery(rows, createdNow, establishedFresh, claims, grp, st, priorPlacement)) discoveries.push(oid);
+    if (grp.isNew && card.repostOf === undefined && isDiscovery(rows, createdNow, establishedFresh, claims, grp, st, priorPlacement)) discoveries.push(oid);
   }
 
   for (const grp of groups) {
@@ -567,7 +605,7 @@ export function advance(
     if (!card) continue;
     cards.push(card);
     current.add(oid);
-    if (grp.isNew && createdNow.has(r.member) && establishedFresh.has(r.source)) discoveries.push(oid);
+    if (grp.isNew && card.repostOf === undefined && createdNow.has(r.member) && establishedFresh.has(r.source)) discoveries.push(oid);
   }
 
   // A metadata alias of an expired, unlisted direct opening stays out while the match persists.
@@ -604,7 +642,7 @@ export function advance(
 
   // 6. Retention (SPEC 6.6).
   for (const [m, rec] of Object.entries(st.members)) {
-    if (rec.absentSince !== undefined && usable(rec.source) && now >= rec.absentSince + RETAIN_MS) delete st.members[m];
+    if (prunable(rec)) delete st.members[m];
   }
   // Each key observation has its own presence: listed under that key now, or absent since
   // the first usable scan that did not list it there (SPEC 6.6).
@@ -657,6 +695,9 @@ function mergeInto(st: IdentityState, from: string, to: string): void {
   const b = st.ids[to]!;
   b.firstSeenAt = Math.min(a.firstSeenAt, b.firstSeenAt);
   b.ageRef = Math.min(a.ageRef, b.ageRef);
+  for (const [m, evidence] of Object.entries(a.reposts ?? {})) {
+    if (evidence.first < (b.reposts?.[m]?.first ?? Infinity)) (b.reposts ??= {})[m] = evidence;
+  }
   if (a.expiredAt !== undefined) b.expiredAt = Math.min(a.expiredAt, b.expiredAt ?? a.expiredAt);
   if (a.alertAt !== undefined && (b.alertAt === undefined || a.alertAt < b.alertAt)) {
     b.alertAt = a.alertAt;
@@ -707,6 +748,21 @@ function priority(r: Row): number {
   if (r.source === 'simplify' && r.display?.applyUrl) return 0;
   if (r.source === 'vansh' && r.display?.applyUrl) return 1;
   return 2;
+}
+
+function fitsRepost(row: Row, evidence: RepostEvidence): boolean {
+  return !!row.display && row.company === evidence.company && matchTitle(row.title) === evidence.title &&
+    locsCompatible(row.locs, evidence.locs) && termsCompatible(parseTerms(row.display.terms), evidence.terms);
+}
+
+function rememberRepost(id: IdentityRec, row: Row): void {
+  const d = row.display;
+  if (d?.repostOf === undefined) return;
+  const prior = id.reposts?.[row.member];
+  if (prior && prior.first < d.repostOf) return;
+  // Older snapshots have only the live row's normalized locations and terms.
+  const match = d.repostMatch ?? { locs: row.locs, terms: parseTerms(d.terms) };
+  (id.reposts ??= {})[row.member] = { first: d.repostOf, company: row.company, title: matchTitle(row.title), ...match };
 }
 
 /** Build the published card, or undefined when no member has display fields. */
@@ -762,5 +818,16 @@ function buildCard(oid: string, id: IdentityRec, rows: Row[], expiresAt = id.age
   if (companies.length !== 1 || companies[0] !== normCompany(d.company)) card.watch = companies;
   if (d.applyUrl) card.applyUrl = d.applyUrl;
   if (postedAt !== undefined) card.postedAt = postedAt;
+  for (const row of shown) rememberRepost(id, row);
+  for (const [member, evidence] of Object.entries(id.reposts ?? {})) {
+    // If the supporting member left the card, the opening must still fit its evidence.
+    if (!shown.some((r) => r.member === member || fitsRepost(r, evidence))) continue;
+    if (postedAt !== undefined && evidence.first >= postedAt) continue;
+    if (card.repostOf !== undefined && card.repostOf <= evidence.first) continue;
+    card.repostOf = evidence.first;
+    const source = sourceOf(member);
+    if (!card.sources.includes(source)) card.repostSource = source;
+    else delete card.repostSource;
+  }
   return card;
 }

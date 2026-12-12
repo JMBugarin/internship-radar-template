@@ -26,6 +26,8 @@ export interface Snapshot {
   acceptedAt: number;
   /** Active and visible count of the accepted body (shrink baseline). */
   baseline: number;
+  /** The parse revision that produced the rows; absent before revisions were recorded. */
+  parser?: number;
   rows: Row[];
 }
 
@@ -35,6 +37,7 @@ interface SnapshotPayload {
   etag: string | null;
   acceptedAt: number;
   baseline: number;
+  parser?: number;
   rows: CompactRow[];
   display: Record<string, Display>;
 }
@@ -52,6 +55,7 @@ export function encodeSnapshot(s: Snapshot, keepDisplay: ReadonlySet<string>): s
     etag: s.etag,
     acceptedAt: s.acceptedAt,
     baseline: s.baseline,
+    ...(s.parser !== undefined ? { parser: s.parser } : {}),
     rows: [...s.rows].sort((a, b) => (a.member < b.member ? -1 : 1)).map(compactRow),
     display,
   };
@@ -75,7 +79,7 @@ export function decodeSnapshot(raw: string | null | undefined, source: SourceNam
       const d = p.display[r.member];
       return d ? { ...r, display: d } : r;
     });
-    return { source, etag: typeof p.etag === 'string' ? p.etag : null, acceptedAt: p.acceptedAt, baseline: p.baseline, rows };
+    return { source, etag: typeof p.etag === 'string' ? p.etag : null, acceptedAt: p.acceptedAt, baseline: p.baseline, ...(typeof p.parser === 'number' ? { parser: p.parser } : {}), rows };
   } catch {
     return undefined;
   }

@@ -47,9 +47,9 @@ export interface OutboxOp {
   meta: string;
 }
 
-/** Whether a card may alert now: unexpired, on Main, strong, unblocked and unhidden. */
+/** Whether a card may alert now: unexpired, not a repost, on Main, strong, unblocked and unhidden. */
 export function alertEligible(card: Card, view: ViewState, hidden: ReadonlySet<string>, profile: LoadedProfile, now: number): boolean {
-  if (now >= card.expiresAt || hidden.has(card.oid)) return false;
+  if (now >= card.expiresAt || hidden.has(card.oid) || card.repostOf !== undefined) return false;
   const { watchlist, blocklist } = view.settings;
   if (onList(card.company, blocklist) || !onMain(card, watchlist)) return false;
   return scoreOpening(profile, card, watchlist, now).strong;
@@ -237,6 +237,7 @@ export async function dispatch(deps: Deps, budgetMs: number): Promise<DispatchRe
         !card ||
         !cardLive(card, view.settings.watchlist, now) ||
         hidden.has(card.oid) ||
+        card.repostOf !== undefined ||
         onList(card.company, view.settings.blocklist) ||
         card.sources.some((s) => !usable[s]) ||
         (e.meta.sources ?? []).some((s) => !usable[s]) ||

@@ -1,18 +1,18 @@
 /** The scan worker: admission, fetch, filter, identity, fenced commit and dispatch (SPEC 4, 8, 9). */
 import { randomUUID } from 'node:crypto';
 import { beforeDeadline, canSend, DeadlineError, dispatch, reconcileOutbox, reserveAlerts, type OutboxOp } from './alerts.js';
-import { FeedRejected, parseBody, shrinkCheck, type Row } from './candidates.js';
+import { FeedRejected, PARSE_REVISION, parseBody, shrinkCheck, type Row } from './candidates.js';
 import { decodeIdentity, decodeSnapshot, encodeIdentity, encodeSnapshot, type Snapshot, type SourcesState, type SourceState } from './codec.js';
 import type { Deps } from './deps.js';
 import { FEED_URL, fetchFeed, FETCH_TIMEOUT_MS, MIN_BACKOFF_MS } from './feed.js';
-import { advance, type AdvanceResult, type Card, type IdentityState, type SourceInput } from './identity.js';
+import { advance, contributingSources, type AdvanceResult, type Card, type IdentityState, type SourceInput } from './identity.js';
 import { hashBytes, resultBytes } from './lua.js';
 import { normCompany } from './normalize.js';
 import { purgePending, sourcesState, usableSources } from './policy.js';
 import { loadProfile, onList, type LoadedProfile } from './profile.js';
 import { buildPublished, decodePublished, encodePublished } from './publish.js';
 import { ADMIT_CALL_RESERVE_MS, COMMIT_LIMIT_BYTES, MAX_WAIT_MS, ScanStore, type AdmitResult, type CommitInput, type Lease } from './store-scan.js';
-import { MAX_SUBSCRIPTIONS, parsePush, SUBSCRIPTION_BYTES, type Delivery, type OutboxEntry, type PushState } from './store-push.js';
+import { MAX_SUBSCRIPTIONS, parsePush, slimDelivery, SUBSCRIPTION_BYTES, type Delivery, type OutboxEntry, type PushState } from './store-push.js';
 import { BLOCK_FIELD, HIDE_LIMIT, listMirror, parseView, SETTINGS_BYTES, WATCH_FIELD, type ViewState } from './store-view.js';
 import { closedSlots, slotClose, slotKey } from './time.js';
 import { SOURCES, type SourceName } from './types.js';
@@ -26,7 +26,7 @@ export function hideBuckets(cards: readonly Card[], watchlist: readonly string[]
     const prefix = card.oid.slice(0, 2);
     const entries = buckets.get(prefix) ?? [];
     const watch = card.watch ? `;${card.watch.join('|')}` : '';
-    entries.push(`\n${card.oid} ${[card.expiresAt, ...card.sources].join(',')};${normCompany(card.company)}${watch}`);
+    entries.push(`\n${card.oid} ${[card.expiresAt, ...contributingSources(card)].join(',')};${normCompany(card.company)}${watch}`);
     buckets.set(prefix, entries);
   }
   // An empty publication has nothing to hide, so it writes no lookup fields at all.
@@ -204,7 +204,8 @@ async function fetchSources(
         };
       };
       if (prevState.backoffUntil && now < prevState.backoffUntil) return keep('backoff');
-      const conditional = snap && snap.etag && !prevState.unconditional ? snap.etag : undefined;
+      // A snapshot from another parse revision lacks derived evidence: refetch in full (SPEC 6.6).
+      const conditional = snap && snap.etag && snap.parser === PARSE_REVISION && !prevState.unconditional ? snap.etag : undefined;
       const res = await fetchFeed(deps.feedUrls?.[source] ?? FEED_URL[source], { now, timeoutMs: Math.max(1, Math.min(FETCH_TIMEOUT_MS, deadline - deps.now())), ...(conditional ? { etag: conditional } : {}), ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}) });
       const attempted = { lastAttemptAt: now };
       if (res.kind === 'failed') {
@@ -235,7 +236,7 @@ async function fetchSources(
         if (shrink.low) extra.low = shrink.low;
         return keep(`failed:${shrink.code}`, extra);
       }
-      const snapshot: Snapshot = { source, etag: res.etag ?? null, acceptedAt: now, baseline: parsed.activeVisible, rows: parsed.rows };
+      const snapshot: Snapshot = { source, etag: res.etag ?? null, acceptedAt: now, baseline: parsed.activeVisible, parser: PARSE_REVISION, rows: parsed.rows };
       const { low: _low, error: _err, backoffUntil: _b, ...rest } = prevState;
       return {
         source,
@@ -368,13 +369,15 @@ function propose(
   const watchlist = inputs.view.settings.watchlist;
   const result = advance(prior, eff.map((f) => f.input), now, randomUUID, (company) => onList(company, watchlist));
   const hidden = new Set(inputs.view.actions.map((a) => a.oid));
-  const outboxOps: OutboxOp[] = withdrawDeliveries(
+  const published = buildPublished([...result.cards, ...result.held]);
+  const outboxOps = cancelDeliveries(
     [
       ...reconcileOutbox(inputs.push.outbox, result.merges, result.state),
       ...reserveAlerts({ cards: result.cards, discoveries: result.discoveries, identity: result.state, view: inputs.view, hidden, profile, subs: inputs.push.subs, now }),
     ],
     inputs.push.outbox,
     policy,
+    new Set(published.cards.filter((c) => c.repostOf !== undefined).map((c) => c.oid)),
   );
 
   const snaps: Record<SourceName, string> = { simplify: '', vansh: '' };
@@ -392,7 +395,6 @@ function propose(
     states[f.source] = st;
   }
 
-  const published = buildPublished([...result.cards, ...result.held]);
   const prevPublished = decodePublished(inputs.read.published);
   const prevOids = new Set(prevPublished.cards.map((c) => c.oid));
   const changed = published.digest !== (inputs.read.status.digest ?? prevPublished.digest) || !inputs.read.published;
@@ -431,7 +433,7 @@ function propose(
     usable: usableCount > 0 && usableCount === enabledList.length,
     sources: Object.fromEntries(eff.map((f) => [f.source, f.outcome])),
     // Held openings are never new (SPEC 6.8, 10.2).
-    newCount: result.cards.filter((c) => !prevOids.has(c.oid)).length,
+    newCount: result.cards.filter((c) => !prevOids.has(c.oid) && c.repostOf === undefined).length,
     status: {
       digest: published.digest,
       sources: JSON.stringify(states),
@@ -446,35 +448,24 @@ function propose(
   return { commit, result };
 }
 
-/**
- * Cancel pending deliveries reserved from a source that is now withdrawn, so no alert
- * carries its text after the purge (SPEC 3, 10.3). Applies on top of the other changes.
- */
-export function withdrawDeliveries(ops: OutboxOp[], outbox: Record<string, OutboxEntry>, usable: Record<SourceName, boolean>): OutboxOp[] {
-  if (SOURCES.every((s) => usable[s])) return ops;
+/** Cancel across the whole queue, using each delivery's post-merge identity (SPEC 3, 10.3). */
+function cancelDeliveries(
+  ops: OutboxOp[], outbox: Record<string, OutboxEntry>, usable: Record<SourceName, boolean>, reposts: ReadonlySet<string>,
+): OutboxOp[] {
+  const purge = SOURCES.some((s) => !usable[s]);
+  if (!purge && !reposts.size) return ops;
   const byId = new Map(ops.map((o) => [o.id, o]));
-  const withdrawn = (meta: string): boolean => {
-    try {
-      const d = JSON.parse(meta) as Delivery;
-      // An older delivery without a source list is treated as possibly affected.
-      return !Array.isArray(d.sources) || d.sources.some((s) => !usable[s]);
-    } catch {
-      return true;
-    }
-  };
-  const cancel = (id: string, meta: string) => {
-    const { payload: _p, ...rest } = JSON.parse(meta) as Delivery;
-    byId.set(id, { id, state: 'cancelled', meta: JSON.stringify(rest) });
-  };
+  // An older delivery without a source list is treated as possibly affected by a purge.
+  const withdrawn = (d: Delivery) => purge && (!Array.isArray(d.sources) || d.sources.some((s) => !usable[s]));
   for (const [id, e] of Object.entries(outbox)) {
     const op = byId.get(id);
-    if (op && op.state === '') continue;
-    const state = op?.state ?? e.state;
-    const meta = op?.meta || e.raw;
-    if (state === 'pending' && withdrawn(meta)) cancel(id, meta);
+    if ((op?.state ?? e.state) !== 'pending') continue;
+    const d = op ? JSON.parse(op.meta) as Delivery : e.meta;
+    if (!reposts.has(d.oid) && !withdrawn(d)) continue;
+    byId.set(id, { id, state: 'cancelled', meta: slimDelivery(d) });
   }
   for (const op of ops) {
-    if (!outbox[op.id] && op.state === 'pending' && withdrawn(op.meta)) byId.delete(op.id);
+    if (!outbox[op.id] && op.state === 'pending' && withdrawn(JSON.parse(op.meta) as Delivery)) byId.delete(op.id);
   }
   return [...byId.values()];
 }

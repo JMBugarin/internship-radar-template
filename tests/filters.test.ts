@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Item } from '../lib/api-types.js';
-import { EMPTY, filtersToSearch, matches, parseFilters } from '../src/filters.js';
+import { EMPTY, filtersToSearch, isFresh, matches, parseFilters } from '../src/filters.js';
 
 const now = Date.UTC(2026, 11, 9, 20);
 const H = 3_600_000;
@@ -46,5 +46,15 @@ describe('client filters (SPEC 11.2)', () => {
   it('offers State not listed for country-only US rows', () => {
     const unlisted = { ...base, locations: [{ text: 'United States', remote: false, preferred: false, us: true }] };
     expect(matches(unlisted, { ...EMPTY, state: 'unlisted' }, now)).toBe(true);
+  });
+});
+
+describe('reposts in the New filter (SPEC 6.9, 11.2)', () => {
+  it('never counts a repost as New', () => {
+    const repost = { ...base, repostOf: now - 60 * 24 * H };
+    expect(isFresh(base, now)).toBe(true);
+    expect(isFresh(repost, now)).toBe(false);
+    expect(matches(repost, { ...EMPTY, fresh: true }, now)).toBe(false);
+    expect(matches(repost, EMPTY, now)).toBe(true);
   });
 });

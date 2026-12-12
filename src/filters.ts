@@ -65,9 +65,9 @@ function fold(s: string): string {
   return s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-/** Found within 24 hours, evaluated in the browser so an open tab stays correct. */
-export function isFresh(item: Item, now: number): boolean {
-  return now - item.firstSeenAt <= 24 * 3_600_000;
+/** Found within 24 hours, evaluated in the browser so an open tab stays correct. A repost is never New. */
+export function isFresh(item: Pick<Item, 'firstSeenAt' | 'repostOf'>, now: number): boolean {
+  return item.repostOf === undefined && now - item.firstSeenAt <= 24 * 3_600_000;
 }
 
 export function matches(item: Item, f: Filters, now: number): boolean {

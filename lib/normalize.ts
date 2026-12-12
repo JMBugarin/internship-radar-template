@@ -36,6 +36,22 @@ export function normTitle(title: string): string {
     .join(' ');
 }
 
+/** Title words that sources add or leave out for the same posting. */
+const MATCH_DROP = new Set(['project']);
+
+/**
+ * Comparison form of a `normTitle` value: its words without `project`, sorted. Sources reorder
+ * and punctuate the same title differently, so cross-source pairing and repost detection
+ * compare this form. It is idempotent and is derived when comparing, never stored (SPEC 6.1).
+ */
+export function matchTitle(normalized: string): string {
+  return normalized
+    .split(' ')
+    .filter((t) => t && !MATCH_DROP.has(t))
+    .sort()
+    .join(' ');
+}
+
 /** Text used by the role and skill classifiers: lower-case, single-spaced, punctuation kept. */
 export function classifyText(title: string): string {
   return ` ${fold(title).replace(/\s+/g, ' ').trim()} `;

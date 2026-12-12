@@ -53,7 +53,8 @@ selection and order. It retains the minimum factual fields in section 6.6 and ke
 code, descriptions, public feed mirror or downloadable copy. Public GitHub access does not
 grant an off-platform license to reuse a protected compilation. If either publisher withdraws
 its feed or objects to this use, disable that source immediately and stop serving its
-contributions. Reads omit cards that contain a disabled source until a fenced rebuild can
+contributions. Reads and Hide omit cards that use a disabled source, including for a retained
+repost date (section 6.9), until a fenced rebuild can
 restore cards supported by the remaining source. Suppress pending deliveries for affected
 cards. Purge the withdrawn source's snapshots, match data and pending notifications under
 the scan fence. An operator updates the enabled-source flags and their version atomically
@@ -273,6 +274,11 @@ mixed card without treating it as a US option.
 - **Title (for matching only):** fold accents and lower-case. Turn punctuation into spaces,
   keeping `+` and `#`. Drop the tokens `intern`, `interns`, `internship(s)`, `summer`, `fall`,
   `spring`, `winter`, `2027`, `co`, `op` and `coop`.
+- **Match title:** the normalized title without the token `project`, with its words sorted.
+  Sources reorder, punctuate and qualify the same posting differently, for example
+  "Machine Learning Engineer Project Intern - Global Monetization Product and Technology"
+  and "Machine Learning Engineer Intern, Global Monetization Product and Technology". Derive
+  it when comparing and never store it, so stored match rows need no rewrite.
 - **Fallback URL:** serialize the parsed, trimmed URL with `normUrl`. Browser URL syntax
   canonicalizes scheme, hostname, default port and empty root path. Keep query names, values
   and order, including repeated names. Preserve fragments and non-root trailing slashes.
@@ -327,7 +333,7 @@ validated Simplify Apply URLs. vanshb03 shortlinks carry no requisition evidence
 
    | Field | Comparison |
    | --- | --- |
-   | Company and title | Both normalized values equal, with neither value empty. |
+   | Company and title | Normalized companies and match titles (section 6.1) equal, with neither value empty. |
    | Locations | The resolved US keys intersect, or either row has US country-only as its sole US key. |
    | Seasons | A shared season, or either row has no known season. |
    | Posting | The two source-reported postings are within seven days, or either is absent. |
@@ -338,8 +344,9 @@ validated Simplify Apply URLs. vanshb03 shortlinks carry no requisition evidence
    suppressed direct group is suppressed too. Never resolve a shortlink. Two standalone
    shortlinks with identical metadata remain separate.
 4. An unverified single match can hide a distinct same-title requisition listed only on
-   vanshb03 behind the Simplify card, including after that card expires. A true duplicate
-   with a different title or nonmatching location can show twice. An edited city and
+   vanshb03 behind the Simplify card, including after that card expires. Two titles that
+   differ only by `project` or word order count as the same title. A true duplicate with
+   other title differences or a nonmatching location can show twice. An edited city and
    state-only pair has different keys. Opaque destinations make both errors unavoidable.
    Keep the metadata match separate from member home identity and the verified key index,
    so the policy can change without rewriting stored identities.
@@ -351,7 +358,7 @@ Use opaque server-generated opening IDs (`oid`). Persist these records.
 | Record | Fields and authority |
 | --- | --- |
 | Member | `{source, member, homeOid, firstSeenAt, ageRef, absentSince?, expiredAt?, placement}`. A Simplify member's home follows its direct group. Each shortlink has a home that survives while it is a metadata alias or absorbed. Its placement records the effective `oid` for a standalone or alias, or records absorption. An alias placement also keeps its target direct identity. |
-| Identity | `{oid, kind, firstSeenAt, ageRef, alertId?, expiredAt?}`. The kind is direct or shortlink. A current direct identity may be represented temporarily by a shortlink. |
+| Identity | `{oid, kind, firstSeenAt, ageRef, alertId?, expiredAt?, reposts?}`. The kind is direct or shortlink. A current direct identity may be represented temporarily by a shortlink. Repost evidence is keyed by supporting member (section 6.9). |
 | Verified key index | `reqKey → oid`, with source-attributed backing member observations. Keep historical keys from verified merges while their backing history is retained. Preserve original owners until the assignment below settles any competing claims. |
 | Hidden action | `{actionId, oid, createdAt}`, indexed by action and by effective identity. An opening is hidden while one or more of its actions are active. |
 
@@ -380,7 +387,7 @@ key observations, including withdrawn and expired records.
    claims that group through its verified key or a prior home of a direct member now
    carrying that key, and is unassigned with no claim on another direct group. Common
    current requisition evidence authorizes the merge. An ID with a conflicting claim
-   stays separate in history. Merge retained dates and expiry by earliest value, repoint
+   stays separate in history. Merge retained dates, repost evidence and expiry by earliest value, repoint
    the merged home and key references, remap hide actions by action ID, and reconcile
    alert reservations and attempted deliveries (section 10). Never merge on shortlink
    metadata or URL equality alone. On an unverified regrouping, keep the old home and
@@ -440,8 +447,10 @@ identity's existing age and the continuing member must itself be eligible.
 ### 6.6 Snapshots and retention
 
 Each source snapshot contains a schema version, ETag or null, accepted-body time,
-active-visible baseline, its listed candidate rows and a digest of the serialized
-payload. A compact row is
+active-visible baseline, the parse revision that produced it, its listed candidate rows
+and a digest of the serialized payload. The parse revision changes when parsing derives
+a field from the body that earlier snapshots lack. Revision 3 adds the closed row’s
+location keys and year-aware terms to a detected repost (section 6.9). A compact row is
 `[member, groupId, companyKey, titleKey, usLocationKeys, seasons, sourcePostedAt, ageInput]`,
 where `groupId` is null for shortlinks and the section 6.3 group ID otherwise. Use null for
 unknown dates and set `ageInput` from `date_posted ?? date_updated`. Sort and deduplicate keys
@@ -456,12 +465,15 @@ That payload contains the original validated display fields of section 6.7 and m
 needed for section 7. A shortlink suppressed by an expired direct match keeps a fresh
 display payload only while its own 72-hour clock allows it to stand alone. Strip display
 fields on the first fenced commit after the applicable boundary, even during an outage.
+Compaction leaves evidence on the opening identity intact (section 6.9).
 If a retargeted row needs display fields already compacted, it stays unpublished until the
 next accepted `200` supplies them. Omit the conditional validator when such a listed
 row needs rehydration.
 
-Send a conditional GET only when the snapshot parses, matches its digest and schema, and
-the validator belongs to it. Age-based compaction preserves the validator and updates the
+Send a conditional GET only when the snapshot parses, matches its digest and schema, was
+produced by the current parse revision, and the validator belongs to it. A snapshot from
+another revision, including one with no recorded revision, stays the fallback on failure
+and keeps its revision until a `200` body is fully parsed. Age-based compaction preserves the validator and updates the
 digest. An unexpected `304` without a usable conditional request is a source failure. On
 the next scan send an unconditional GET. A source that has never succeeded yields no
 rows on failure. If an initialized snapshot is lost and its unconditional GET fails,
@@ -482,7 +494,8 @@ outbox work. Never store the raw feed.
 ### 6.7 Displayed fields
 
 Show the company, title, locations, specialty, platform, source posting date when present,
-first discovery time, Apply link, source chips, fit, explanation and flags. Combine current
+first discovery time, Apply link, source chips, fit, explanation and flags. A repost also
+shows a "Reposted" chip and its first posting date (section 6.9). Combine current
 displayable locations, flags and term evidence in stable, sorted order. Choose the display
 and Apply member by this priority. Prefer Simplify with a valid direct link, then vanshb03
 with a valid shortlink, then other displayable members. Within a priority use the smallest
@@ -542,6 +555,55 @@ restores the ordinary rule.
 - **Alerts.** Only an eligible fresh discovery can reserve an alert. At claim, apply the
   current watchlist and the reservation deadline as described in sections 10.2–10.3.
 
+### 6.9 Reposts
+
+**Owner decision 2026-12-11.** A role that a company closed and listed again under a new
+requisition is a repost. Show it, marked "Reposted" with the first posting date, but never
+as New and never with an alert.
+
+- **Evidence.** Each source body keeps closed rows (`active: false`). When a body is parsed,
+  an accepted row is a repost when a closed, visible, well-formed row of the same body
+  meets every condition below. The repost date is the earliest qualifying closed posting.
+
+  | Field | Condition |
+  | --- | --- |
+  | Company and title | Normalized company and match title (section 6.1) equal. |
+  | Locations | The resolved US keys intersect, or either is US country-only. The closed row needs a US location. |
+  | Terms | A shared season in the same year, a term without a year matching any year, or either side without terms. A later cycle's posting is a new opening. |
+  | Posting | Both rows state `date_posted`. The closed row was posted at least 24 hours and at most 180 days before the accepted row. |
+
+- **Scope.** An open twin is a concurrent posting. A same-requisition reissue keeps its
+  identity (section 6.4) and can also carry the mark. The closed row's `date_updated`
+  does not record when it closed. A company that reuses a generic title in the same place
+  within 180 days can therefore have a distinct requisition marked as a repost and lose
+  its alert.
+- **Storage.** A marked row's display holds the current body's earliest matching date,
+  closed US keys and parsed terms. For each shown member with evidence, keep the earliest
+  date on the opening identity under that member ID, with the normalized company, match
+  title and closed keys and terms. Prefer current details on a date tie. When upgrading
+  a date-only snapshot, use the prior live row's keys and terms as the available evidence
+  on its prior opening. Snapshots without dates need a successful full parse to find them.
+- **Lifetime.** Keep evidence through unchanged scans, withdrawal, expiry, display
+  compaction and watchlist rehydration. On a verified merge keep the earliest evidence
+  per member. A split, reassignment or weak match does not transfer retained evidence
+  to another opening. A current body can independently supply evidence there.
+  Remove a member's evidence on source purge, pruning of that member or its opening
+  (section 6.6), or when a full row for the member no longer meets the company, title,
+  location, term or posting conditions above. A missing posting date also clears it.
+  A compatible spelling change preserves it. A new match can replace invalid evidence.
+- **Publication.** If the supporting member no longer contributes display fields, use
+  its evidence only while a shown member of the same opening still matches the stored
+  company, title, locations and terms. Apply the posting gap to the supporting member.
+  Publish the earliest qualifying date strictly before the card posting date (section 6.7)
+  as `repostOf`. Ignore equal or later dates. An undated card takes the earliest qualifying
+  date. Track a date from a source no longer shown for source policy and Hide without
+  adding a source chip or changing the Apply link.
+- **Effects.** A card with `repostOf` is never a discovery, never reserves an alert
+  (section 10.2), cancels any pending delivery reserved before the mark arrived, including
+  one moved to it by a verified merge (section 10.3), is never New in the API, the scoring tier or the browser filter (sections
+  7.2 and 11.2), and is left out of `newCount`. Its 72-hour clock, routing, Hide and held
+  status are unchanged.
+
 ## 7. Profile, fit, explanations and flags
 
 ### 7.1 Profile
@@ -570,7 +632,7 @@ capped at 100.
 
 **Strong.** An opening is strong when `fit ≥ strongThreshold`.
 
-**Fresh.** An opening is fresh when it was found 24 hours ago or less.
+**Fresh.** An opening is fresh when it was found 24 hours ago or less and is not a repost (section 6.9).
 
 Lists are sorted in four tiers:
 1. strong and fresh;
@@ -817,7 +879,7 @@ subscription only if its registration ID is unchanged.
 ### 10.2 Reservation
 
 Reserve one alert per new strong Main opening. Use the same routing, score and blocklist
-rules as the listing API. Held openings (section 6.8) are never new. A previously known authoritative direct identity, verified
+rules as the listing API. Held openings (section 6.8) and reposts (section 6.9) are never new. A previously known authoritative direct identity, verified
 reissue, previously shown or absorbed standalone member, split or continuation is
 ineligible. A new group needs at least one member first discovered in this run from
 a source that had bootstrapped before the run and returned an accepted body now.
@@ -851,6 +913,12 @@ a reservation to a different direct identity.
 
 ### 10.3 Delivery and recovery
 
+The fenced publication commit cancels every pending delivery for a marked current or
+held opening, using the surviving opening ID after merge reconciliation. It removes
+the notification payload, preserves attempted history and writes the remaining pending
+count in the same commit. This covers the full queue even when dispatch cannot run.
+Losing the mark later never revives a cancelled delivery.
+
 The commit worker, subsequent scan handlers and authenticated status recovery can
 drain pending work. A scan that records an admitted failure can drain deliveries
 from the prior publication. Every dispatch first reserves a turn in the store
@@ -861,8 +929,8 @@ checks its own clock against the effective deadline. For a kept card this is the
 boundary. At equality the delivery has expired. The script verifies the registration
 and pending reservation in the outbox. On a match, mark the delivery attempted before its
 single network request. Cancel pending work if a hide, block, source disable or removal
-took effect after reservation, or if the opening is no longer current under the current
-watchlist (section 6.8). Use a short request timeout and bounded concurrency
+took effect after reservation, if the current card is marked a repost (section 6.9), or if
+the opening is no longer current under the current watchlist (section 6.8). Use a short request timeout and bounded concurrency
 within the dispatch budget. A dispatch considers at most 20 pending deliveries.
 Dispatch starts and delivery checks have daily server allowances in section 13.2.
 A timeout, redirect or worker death after claim
@@ -908,7 +976,7 @@ Filters on Main and Out of State:
 - **Role:** specialty, multi-select.
 - **State:** includes "State not listed".
 - **Remote only:** at least one resolved US remote location.
-- **New:** found within 24 hours.
+- **New:** found within 24 hours, and not a repost (section 6.9).
 - **Recent only:** leaves out held watchlist openings, those past their 72-hour boundary
   (section 6.8). URL parameter `recent=1`.
 - **Platform.**
@@ -1265,7 +1333,8 @@ desktop size.
 | `scan.handler.test.ts` | Admission cutoff after waiting, final spacing, duplicates, lease and deadline fencing, worker loss, attempt counts, covered and missed slots, cooldown and quota. | V1, V2 |
 | `alerts.handler.test.ts`, `push-endpoint.test.ts` | Atomic reservation, bootstrap eligibility, outbox recovery, no resend after claim, endpoint validation, no redirect, device removal and reservation merge. | V7 |
 | `auth.handler.test.ts`, `isolation.handler.test.ts` | Sessions and throttling, origin checks, test route denial, no Preview authority or cache leak. | V8 |
-| `view.test.ts` | Fit and order, watchlist and blocklist, flags, two-sentence explanations, and the "Company site" and "Unknown" platform labels. | V4, V7 |
+| `view.test.ts` | Fit and order, watchlist and blocklist, flags, two-sentence explanations, and the "Company site" and "Unknown" platform labels. A repost is never New or in a fresh tier. | V4, V7 |
+| `candidates.test.ts`, `normalize.test.ts`, `identity.test.ts`, `reposts.handler.test.ts`, `radar.spec.ts` | Match titles ignore `project` and word order. A closed twin marks a repost only within the location, term, 24-hour and 180-day rules, both ends included, and an open twin never does. A repost shows the Reposted chip and its first posting date with no New, `newCount` or alert. A queue beyond the dispatch limit, a stopped worker, a held card and a verified merge exercise commit cancellation, payload removal, pending counts, size and retries. Dispatch independently checks the mark. A missing or different numeric parse revision forces a full refresh, including after failure. Marks survive alias expiry, absence, compaction and watchlist rehydration without the twin. Both feeds recheck location and term edits, with and without the twin. Tests cover the carried 180-day limit, verified merges, splits, purges and pruning. A member repost date on or after the card posting date is ignored. A role both sources list with a `project` title variant is one card. | V3, V4, V7 |
 | `usage.measure.ts` | A fresh shared requisition with 1,200 deciding companies fits the publication and commit limits. Its complete authenticated Hide stays within 6 KB. | V3, V5 |
 | `watchlist-held.test.ts`, `watchlist-held.handler.test.ts` | Every listed watchlist opening that fits is published. A compacted alias requests a full body before expiry and the direct Apply target survives a delayed alias. A Denver group routes by deciding company. A watchlist addition between scans keeps a card through its boundary. A blocked or concurrently invalidated Hide fails. The store clock expires claims at the boundary. Stale first saves return the full defaults and fresh forms can remove a name. | V3, V5, V7 |
 

@@ -207,3 +207,12 @@ export function locationUnclear(locs: readonly Loc[]): boolean {
   const us = locs.filter((l) => l.us);
   return us.length > 0 && us.every((l) => l.key === '|us');
 }
+
+/**
+ * Two sorted lists of resolved US location keys describe compatible places: they share a key,
+ * or either one is US country-only (SPEC 6.3).
+ */
+export function locsCompatible(a: readonly string[], b: readonly string[]): boolean {
+  if ((a.length === 1 && a[0] === '|us') || (b.length === 1 && b[0] === '|us')) return true;
+  return a.some((k) => b.includes(k));
+}

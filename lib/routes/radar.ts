@@ -4,7 +4,7 @@ import type { SourceState } from '../codec.js';
 import type { Deps } from '../deps.js';
 import { errors, json, readJsonWrite } from '../http.js';
 import { beforeDeadline, canSend, dispatch } from '../alerts.js';
-import type { Card } from '../identity.js';
+import { contributingSources, type Card } from '../identity.js';
 import { checkFormatArray, FORMAT_FIELDS, readLayoutStatus, hashPairs, hmgetFields, KEY } from '../lua.js';
 import { enabledSources, purgePending, sourcesState, usableSources } from '../policy.js';
 import { loadProfile, type LoadedProfile } from '../profile.js';
@@ -39,7 +39,7 @@ function readLimit(resetAt: number, now: number): Response {
 /** Cards that contain a disabled source, or one awaiting its purge, are omitted until a rebuild (SPEC 3). */
 export function readableCards(cards: Card[], status: Record<string, string>): Card[] {
   const usable = usableSources(status);
-  return cards.filter((c) => c.sources.every((s) => usable[s]));
+  return cards.filter((c) => contributingSources(c).every((s) => usable[s]));
 }
 
 /**

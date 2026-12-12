@@ -130,3 +130,19 @@ describe('item fields (SPEC 6.7, 7.2, 7.3)', () => {
     expect(bare.main[0]).not.toHaveProperty('explanation');
   });
 });
+
+describe('reposts (SPEC 6.9)', () => {
+  it('shows a repost with its first posting date but never as New or in a fresh tier', () => {
+    const repost = card({ repostOf: NOW - 60 * 24 * HOUR });
+    const plain = card();
+    const v = buildView({ cards: [repost, plain], settings, hidden: new Set(), profile, now: NOW });
+    const r = v.main.find((i) => i.oid === repost.oid)!;
+    const p = v.main.find((i) => i.oid === plain.oid)!;
+    expect(r).toMatchObject({ repostOf: NOW - 60 * 24 * HOUR, fresh: false });
+    expect(p.fresh).toBe(true);
+    expect(p.repostOf).toBeUndefined();
+    expect([1, 3]).not.toContain(r.tier);
+    const noProfile = buildView({ cards: [repost], settings, hidden: new Set(), profile: undefined, now: NOW });
+    expect(noProfile.main[0]).toMatchObject({ fresh: false, tier: 4 });
+  });
+});

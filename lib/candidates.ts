@@ -1,11 +1,11 @@
 /** Feed validation (SPEC 3) and the candidate filter (SPEC 5), producing compact rows (SPEC 6.6). */
 import { createHash } from 'node:crypto';
 import { classifyRole, titleNamesOtherYear } from './classify.js';
-import { classifyLocations, locationUnclear } from './locations.js';
-import { normCompany, normTitle, normUrl } from './normalize.js';
+import { classifyLocations, locationUnclear, locsCompatible } from './locations.js';
+import { matchTitle, normCompany, normTitle, normUrl } from './normalize.js';
 import { platformOf, SHORTLINK_HOST, validApplyUrl } from './platform.js';
 import { requisitionKey } from './reqkey.js';
-import { parseTerms, seasonsOf, termLabel, termsOk, type Season, type Term } from './terms.js';
+import { parseTerms, seasonsOf, termLabel, termsCompatible, termsOk, type Season, type Term } from './terms.js';
 import type { Platform, SourceName, Specialty } from './types.js';
 
 export type Sponsorship = 'citizenship' | 'no-sponsorship' | 'offers';
@@ -33,6 +33,13 @@ export interface Display {
   /** A bare "Remote" was resolved to the US. */
   remoteCountry: boolean;
   locationUnclear: boolean;
+  /**
+   * Earliest posting date (ms) of a closed earlier listing of the same role in this source's
+   * body. Present only for a repost (SPEC 6.9).
+   */
+  repostOf?: number;
+  /** Closed row inputs for rechecking a later edit. */
+  repostMatch?: { locs: string[]; terms: Term[] };
 }
 
 /** Identity and matching inputs kept for every listed candidate (SPEC 6.6). */
@@ -127,15 +134,19 @@ function validShortlink(url: string): string | undefined {
 
 export type FilterReason = 'closed' | 'term' | 'title-year' | 'not-us' | 'role' | 'degree';
 
+/** A record's terms: Simplify `terms`, or the vanshb03 `season` in 2027. */
+function termsOf(source: SourceName, r: Record<string, unknown>): Term[] {
+  if (source === 'simplify') return parseTerms(stringList(r.terms) ?? []);
+  return isStr(r.season) ? parseTerms([r.season], 2027) : [];
+}
+
 /** Apply the candidate filter to one well-formed record. */
 export function toRow(source: SourceName, r: Record<string, unknown> & { id: string }): Row | FilterReason {
   if (r.active !== true || r.is_visible !== true) return 'closed';
   const title = (r.title as string).trim();
   const company = (r.company_name as string).trim();
 
-  let terms: Term[];
-  if (source === 'simplify') terms = parseTerms(stringList(r.terms) ?? []);
-  else terms = isStr(r.season) ? parseTerms([r.season], 2027) : [];
+  const terms = termsOf(source, r);
   if (!termsOk(terms)) return 'term';
   if (titleNamesOtherYear(title)) return 'title-year';
 
@@ -233,6 +244,8 @@ export function parseBody(source: SourceName, body: string): ParsedBody {
   let malformed = 0;
   let activeVisible = 0;
   const rows: Row[] = [];
+  const accepted: { row: Row; terms: Term[] }[] = [];
+  const closed: (Record<string, unknown> & { id: string })[] = [];
   const filtered: Partial<Record<FilterReason, number>> = {};
   for (const r of data) {
     // Every row sharing a duplicated ID counts as malformed (SPEC 3).
@@ -241,12 +254,68 @@ export function parseBody(source: SourceName, body: string): ParsedBody {
       continue;
     }
     if (r.active === true && r.is_visible === true) activeVisible++;
+    else if (r.active === false && r.is_visible === true) closed.push(r);
     const out = toRow(source, r);
     if (typeof out === 'string') filtered[out] = (filtered[out] ?? 0) + 1;
-    else rows.push(out);
+    else {
+      rows.push(out);
+      accepted.push({ row: out, terms: termsOf(source, r) });
+    }
   }
   if ((data.length - malformed) / data.length < 0.95) throw new FeedRejected('schema');
+  markReposts(accepted, closed, source);
   return { rows, total: data.length, malformed, activeVisible, filtered };
+}
+
+/**
+ * The revision of what parseBody derives from a body. A stored snapshot from another
+ * revision lacks derived fields, so the next fetch is unconditional (SPEC 6.6, 6.9).
+ */
+export const PARSE_REVISION = 3;
+
+/** A repost's closed twin was posted at least a day before it and at most 180 days before. */
+export const REPOST_MIN_GAP_MS = 24 * 3_600_000;
+export const REPOST_LOOKBACK_MS = 180 * 24 * 3_600_000;
+
+export const repostGapOk = (postedAt: number, firstAt: number) => {
+  const gap = postedAt - firstAt;
+  return gap >= REPOST_MIN_GAP_MS && gap <= REPOST_LOOKBACK_MS;
+};
+
+/**
+ * Mark each accepted row that re-lists a closed row of the same body (SPEC 6.9): same normalized
+ * company and match title, compatible US locations and terms, and an earlier posting date
+ * within the lookback. Records the earliest such date in the row's display.
+ */
+function markReposts(accepted: readonly { row: Row; terms: Term[] }[], closed: readonly (Record<string, unknown> & { id: string })[], source: SourceName): void {
+  const byKey = new Map<string, { row: Row; terms: Term[] }[]>();
+  for (const a of accepted) {
+    const mt = matchTitle(a.row.title);
+    if (!a.row.company || !mt || a.row.postedAt === null || !a.row.display) continue;
+    const k = `${a.row.company}\u0000${mt}`;
+    const list = byKey.get(k);
+    if (list) list.push(a);
+    else byKey.set(k, [a]);
+  }
+  if (byKey.size === 0) return;
+  for (const c of closed) {
+    const list = byKey.get(`${normCompany((c.company_name as string).trim())}\u0000${matchTitle(normTitle((c.title as string).trim()))}`);
+    if (!list) continue;
+    const postedAt = epochMs(c.date_posted);
+    if (postedAt === null) continue;
+    const locs = [...new Set(classifyLocations(c.locations as string[]).filter((l) => l.us).map((l) => l.key))].sort();
+    if (locs.length === 0) continue;
+    const terms = termsOf(source, c);
+    for (const a of list) {
+      if (!repostGapOk(a.row.postedAt!, postedAt)) continue;
+      if (!locsCompatible(a.row.locs, locs) || !termsCompatible(a.terms, terms)) continue;
+      const d = a.row.display!;
+      if (d.repostOf === undefined || postedAt < d.repostOf) {
+        d.repostOf = postedAt;
+        d.repostMatch = { locs, terms };
+      }
+    }
+  }
 }
 
 /** Low-count tracker for the shrink rule (SPEC 3). */

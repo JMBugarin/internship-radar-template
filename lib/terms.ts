@@ -55,6 +55,15 @@ export function seasonsCompatible(a: readonly Season[], b: readonly Season[]): b
   return a.some((s) => b.includes(s));
 }
 
+/**
+ * Term compatibility for repost detection: a shared season in the same year (a term with no
+ * year matches any year), or either side unknown. A later cycle's posting is a new opening.
+ */
+export function termsCompatible(a: readonly Term[], b: readonly Term[]): boolean {
+  if (a.length === 0 || b.length === 0) return true;
+  return a.some((x) => b.some((y) => x.season === y.season && (x.year === undefined || y.year === undefined || x.year === y.year)));
+}
+
 export function termLabel(t: Term): string {
   const s = t.season[0]!.toUpperCase() + t.season.slice(1);
   return t.year ? `${s} ${t.year}` : s;

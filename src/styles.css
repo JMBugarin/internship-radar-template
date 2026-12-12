@@ -78,7 +78,8 @@ h2 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
 .chip { font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; }
 .chip-new { background: var(--new-bg); color: var(--new-text); font-weight: 600; }
 .chip-watch { background: var(--watch-bg); }
-.chip-held { border: 1px solid var(--border); color: var(--muted); }
+.chip-held,
+.chip-repost { border: 1px solid var(--border); color: var(--muted); }
 .fit { margin-left: auto; font-size: 0.8rem; color: var(--muted); }
 .fit-strong { color: var(--strong); background: var(--strong-bg); padding: 1px 8px; border-radius: 999px; font-weight: 600; }
 .title { font-size: 1rem; margin: 4px 0 2px; overflow-wrap: anywhere; }

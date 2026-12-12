@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { ListingsResponse, StatusResponse } from '../lib/api-types.js';
 import { pacificDay } from '../lib/time.js';
+import { dateOnly } from '../src/format.js';
 import { simplifyRow } from '../tests/helpers/fixtures.js';
 import { BASE, PASSPHRASE } from './global-setup.js';
 
@@ -229,6 +230,29 @@ test('preserves server ranking after local placements on all three lists', async
   await hide(low.company);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(names).toHaveText([out.company, low.company]);
+});
+
+test('marks a repost with its first posting date and keeps it out of New', async ({ page }) => {
+  await signIn(page);
+  await page.waitForLoadState('networkidle');
+  const base: ListingsResponse = await (await page.request.get('/api/listings')).json();
+  const fresh = base.main.find((i) => i.fresh)!;
+  expect(fresh).toBeDefined();
+  const first = Date.UTC(2026, 10, 2, 20);
+  const relisted = { ...fresh, oid: '00000000-0000-4000-8000-000000000031', company: 'Relisted Co', fresh: false, postedAt: fresh.firstSeenAt, repostOf: first };
+  await page.route('**/api/listings', (route) => route.fulfill({ json: { ...base, main: [...base.main, relisted] } }));
+  await page.reload();
+  const c = card(page, 'Relisted Co');
+  await expect(c.locator('.chip-repost')).toHaveText('Reposted');
+  await expect(c.locator('.chip-new')).toHaveCount(0);
+  await expect(c.locator('.meta')).toContainText(`Reposted ${dateOnly(relisted.postedAt)}`);
+  await expect(c.locator('.meta')).toContainText(`First posted ${dateOnly(first)}`);
+  const twin = page.locator(`article.card[data-oid="${fresh.oid}"]`);
+  await expect(twin.locator('.chip-new')).toHaveCount(1);
+  await expect(twin.locator('.chip-repost')).toHaveCount(0);
+  await page.getByLabel('New', { exact: true }).check();
+  await expect(c).toHaveCount(0);
+  await expect(twin).toBeVisible();
 });
 
 test('waits for the reset after a refused status read', async ({ page }) => {

@@ -21,3 +21,17 @@ describe('fallback URL identity (SPEC 6.1)', () => {
     expect(normUrl('https://careers.example')).toBe(normUrl('https://careers.example/'));
   });
 });
+
+describe('match title (SPEC 6.1)', () => {
+  it('drops "project" and sorts the words of a normalized title', async () => {
+    const { matchTitle, normTitle } = await import('../lib/normalize.js');
+    const simplify = normTitle('Machine Learning Engineer Project Intern - Global Monetization Product and Technology');
+    const vansh = normTitle('Machine Learning Engineer Intern, Global Monetization Product and Technology');
+    expect(simplify).not.toBe(vansh);
+    expect(matchTitle(simplify)).toBe(matchTitle(vansh));
+    expect(matchTitle(normTitle('Software Engineer Intern, Undergrad'))).toBe(matchTitle(normTitle('Software Undergrad Engineer Intern')));
+    expect(matchTitle(matchTitle(simplify))).toBe(matchTitle(simplify));
+    expect(matchTitle(normTitle('Project Intern'))).toBe('');
+    expect(matchTitle(normTitle('Software Engineer Intern, Backend'))).not.toBe(matchTitle(normTitle('Software Engineer Intern')));
+  });
+});

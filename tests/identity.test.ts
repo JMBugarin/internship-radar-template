@@ -405,3 +405,152 @@ describe('card fields', () => {
     expect(c.keys).toEqual(['gh:1']);
   });
 });
+
+describe('title variants and reposts (SPEC 6.3, 6.9)', () => {
+  it('pairs a shortlink whose title differs only by "project" or word order', () => {
+    const { st, newId } = bootstrapped();
+    const r = advance(
+      st,
+      ok([simplify('a', { key: 'gh:1', title: 'machine learning engineer project global monetization product and technology' })], [
+        vansh('v', { title: 'machine learning engineer global monetization product and technology' }),
+      ]),
+      T0,
+      newId,
+    );
+    expect(r.cards).toHaveLength(1);
+    expect(r.cards[0]!.sources).toEqual(['simplify', 'vansh']);
+    expect(r.discoveries).toHaveLength(1);
+    const order = advance(st, ok([simplify('a', { key: 'gh:1', title: 'software undergrad engineer' })], [vansh('v', { title: 'software engineer undergrad' })]), T0, ids());
+    expect(order.cards).toHaveLength(1);
+    const other = advance(st, ok([simplify('a', { key: 'gh:1', title: 'software engineer backend' })], [vansh('v', { title: 'software engineer' })]), T0, ids());
+    expect(other.cards).toHaveLength(2);
+  });
+
+  it('pairs with a retained expired match row by its match title', () => {
+    const { st, newId } = bootstrapped();
+    const row = simplify('a', { key: 'gh:1', title: 'engineer project software' });
+    const first = advance(st, ok([row]), T0, newId);
+    const gone = advance(first.state, [{ source: 'simplify', status: 'accepted', rows: [], previous: [row] }, { source: 'vansh', status: 'accepted', rows: [] }], T0 + H, newId);
+    const later = advance(gone.state, ok([], [vansh('v', { title: 'software engineer' })]), T0 + EXPIRY_MS + H, newId);
+    expect(later.cards).toEqual([]);
+    expect(later.discoveries).toEqual([]);
+    const strict = advance(gone.state, ok([], [vansh('w', { title: 'software engineer backend' })]), T0 + EXPIRY_MS + H, newId);
+    expect(strict.cards).toHaveLength(1);
+  });
+
+  it('publishes a repost with its earliest closed posting date and never as a discovery', () => {
+    const { st, newId } = bootstrapped();
+    const reposted = (url: string, repostOf: number) => ({ ...display('Acme', 'Software Engineer Intern', url), repostOf });
+    const r = advance(
+      st,
+      ok(
+        [simplify('a', { key: 'gh:1', display: reposted('https://boards.greenhouse.io/acme/jobs/a', T0 - 90 * 24 * H) }), simplify('b', { key: 'gh:2', title: 'data engineer' })],
+        [vansh('v', { title: 'site reliability', display: reposted('https://go.vansh.nyc/v', T0 - 10 * 24 * H) })],
+      ),
+      T0,
+      newId,
+    );
+    expect(r.cards).toHaveLength(3);
+    const byMember = (m: string) => r.cards.find((c) => c.members.includes(m))!;
+    expect(byMember('simplify:a').repostOf).toBe(T0 - 90 * 24 * H);
+    expect(byMember('vansh:v').repostOf).toBe(T0 - 10 * 24 * H);
+    expect(byMember('simplify:b').repostOf).toBeUndefined();
+    expect(r.discoveries).toEqual([byMember('simplify:b').oid]);
+  });
+
+  it('takes the earliest repost date across the shown members of a card', () => {
+    const { st, newId } = bootstrapped();
+    const r = advance(
+      st,
+      ok(
+        [simplify('a', { key: 'gh:1', display: { ...display('Acme', 'Software Engineer Intern', 'https://boards.greenhouse.io/acme/jobs/a'), repostOf: T0 - 20 * 24 * H } })],
+        [vansh('v', { display: { ...display('Acme', 'Software Engineer Intern', 'https://go.vansh.nyc/v'), repostOf: T0 - 40 * 24 * H } })],
+      ),
+      T0,
+      newId,
+    );
+    expect(r.cards).toHaveLength(1);
+    expect(r.cards[0]!.repostOf).toBe(T0 - 40 * 24 * H);
+    expect(r.discoveries).toEqual([]);
+  });
+
+  it('moves a kept date only on a verified merge and rechecks the surviving posting date', () => {
+    const { st, newId } = bootstrapped();
+    const first = T0 - 36 * H;
+    const keyed = simplify('a', { key: 'gh:1', postedAt: T0 });
+    const losing = simplify('b', { postedAt: T0 });
+    const marked = simplify('b', { postedAt: T0, display: { ...losing.display!, repostOf: first } });
+    const before = advance(st, ok([keyed, marked]), T0, newId);
+    const target = before.state.members[keyed.member]!.homeOid;
+    const from = before.state.members[marked.member]!.homeOid;
+    expect(from).not.toBe(target);
+    expect(before.cards.find((c) => c.oid === target)!.repostOf).toBeUndefined();
+    const moved = advance(before.state, ok([keyed, { ...losing, groupId: keyed.groupId }]), T0 + H, newId);
+    expect(moved.merges).toEqual([{ from, to: target }]);
+    expect(moved.cards.map((c) => [c.oid, c.repostOf])).toEqual([[target, first]]);
+    const earlier = advance(moved.state, ok([{ ...keyed, postedAt: first }]), T0 + 2 * H, newId);
+    expect(earlier.cards.map((c) => [c.oid, c.repostOf])).toEqual([[target, undefined]]);
+  });
+
+  it('does not copy an alias date to a new direct target or the split shortlink home', () => {
+    const { st, newId } = bootstrapped();
+    const direct = simplify('a', { key: 'gh:1', postedAt: T0 });
+    const alias = vansh('v', { postedAt: T0 });
+    const first = T0 - 30 * 24 * H;
+    const paired = advance(st, ok([direct], [{ ...alias, display: { ...alias.display!, repostOf: first } }]), T0, newId);
+    expect(paired.cards.map((c) => c.repostOf)).toEqual([first]);
+    const oid = paired.cards[0]!.oid;
+    const other = simplify('b', { key: 'gh:2', postedAt: T0 });
+    const moved = advance(paired.state, ok([other], [alias]), T0 + H, newId);
+    expect(moved.cards).toHaveLength(1);
+    expect(moved.cards[0]!.oid).not.toBe(oid);
+    expect(moved.cards[0]!.repostOf).toBeUndefined();
+    const split = advance(paired.state, ok([{ ...direct, title: 'backend engineer' }], [alias]), T0 + 2 * H, newId);
+    const home = paired.state.members[alias.member]!.homeOid;
+    expect(split.cards).toHaveLength(2);
+    expect(split.cards.find((c) => c.oid === home)!.repostOf).toBeUndefined();
+    expect(split.cards.find((c) => c.oid === oid)!.repostOf).toBeUndefined();
+  });
+
+  it('prunes a withdrawn contributor after seven days while its watched opening remains', () => {
+    const { st, newId } = bootstrapped();
+    const direct = simplify('a', { key: 'gh:1', postedAt: T0 });
+    const alias = vansh('v', { postedAt: T0 });
+    const first = T0 - 30 * 24 * H;
+    const paired = advance(st, ok([direct], [{ ...alias, display: { ...alias.display!, repostOf: first } }]), T0, newId);
+    const single = advance(paired.state, ok([direct]), T0 + H, newId);
+    expect(single.cards[0]!.repostOf).toBe(first);
+    const pruned = advance(single.state, ok([direct]), T0 + H + RETAIN_MS, newId, () => true);
+    expect(pruned.held.map((c) => [c.oid, c.repostOf])).toEqual([[paired.cards[0]!.oid, undefined]]);
+  });
+
+  it('ignores a first posting date that is not before the card posting date (R1-M02)', () => {
+    const D = 24 * H;
+    const mixed = (vanshFirst: number) => {
+      const { st, newId } = bootstrapped();
+      return advance(
+        st,
+        ok(
+          [simplify('a', { key: 'gh:1', postedAt: T0 - 2 * D })],
+          [vansh('v', { postedAt: T0, display: { ...display('Acme', 'Software Engineer Intern', 'https://go.vansh.nyc/v'), repostOf: vanshFirst } })],
+        ),
+        T0,
+        newId,
+      );
+    };
+    // Simplify lists it from Dec 7; the shortlink's closed twin is from Dec 8.
+    const later = mixed(T0 - D);
+    expect(later.cards).toHaveLength(1);
+    expect(later.cards[0]!.sources).toEqual(['simplify', 'vansh']);
+    expect(later.cards[0]!.postedAt).toBe(T0 - 2 * D);
+    expect(later.cards[0]!.repostOf).toBeUndefined();
+    expect(later.discoveries).toEqual([later.cards[0]!.oid]);
+    const same = mixed(T0 - 2 * D);
+    expect(same.cards[0]!.repostOf).toBeUndefined();
+    // A closed twin from before the Simplify date still marks the card.
+    const earlier = mixed(T0 - 20 * D);
+    expect(earlier.cards[0]!.postedAt).toBe(T0 - 2 * D);
+    expect(earlier.cards[0]!.repostOf).toBe(T0 - 20 * D);
+    expect(earlier.discoveries).toEqual([]);
+  });
+});

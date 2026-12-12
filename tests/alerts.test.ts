@@ -49,7 +49,7 @@ describe('alert reservation (SPEC 10.2)', () => {
     expect(d.payload).toEqual({ title: 'New strong match', body: 'Acme: Backend Go Engineer Intern (Seattle, WA)', tag: 'opening-a' });
   });
 
-  it('skips hidden, blocked, Out of State, weak, reserved and subscriber-less cases', () => {
+  it('skips hidden, blocked, Out of State, weak, reserved, subscriber-less and reposted cases', () => {
     const base = { discoveries: ['a'], profile, subs, now: NOW };
     expect(reserveAlerts({ ...base, cards: [card('a')], identity: identityWith('a'), view: view(), hidden: new Set(['a']) })).toEqual([]);
     expect(reserveAlerts({ ...base, cards: [card('a')], identity: identityWith('a'), view: view({ blocklist: ['acme'] }), hidden: new Set() })).toEqual([]);
@@ -62,6 +62,7 @@ describe('alert reservation (SPEC 10.2)', () => {
     expect(reserveAlerts({ ...base, cards: [card('a')], identity: reserved, view: view(), hidden: new Set() })).toEqual([]);
     expect(reserveAlerts({ ...base, cards: [card('a')], identity: identityWith('a'), view: view(), hidden: new Set(), subs: {} })).toEqual([]);
     expect(reserveAlerts({ ...base, cards: [card('a')], identity: identityWith('a'), view: view(), hidden: new Set(), profile: undefined })).toEqual([]);
+    expect(reserveAlerts({ ...base, cards: [card('a', { repostOf: NOW - 30 * 86_400_000 })], identity: identityWith('a'), view: view(), hidden: new Set() })).toEqual([]);
   });
 });
 
