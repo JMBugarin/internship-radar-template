@@ -314,6 +314,10 @@ describe('expiry between scans', () => {
     expect(cont.cards[0]!.expiresAt).toBe(T0 - 33 * H + EXPIRY_MS);
     // The direct identity keeps its own clock.
     expect(cont.state.ids[first.cards[0]!.oid]!.ageRef).toBe(T0 - 10 * H);
+    const boundary = T0 - 33 * H + EXPIRY_MS;
+    const held = advance(cont.state, ok([], [vansh('v', { ageInput: T0 - 33 * H })]), boundary, newId, () => true);
+    expect(held.cards).toEqual([]);
+    expect(held.held.map((c) => [c.oid, c.expiresAt])).toEqual([[cont.cards[0]!.oid, boundary]]);
   });
 });
 

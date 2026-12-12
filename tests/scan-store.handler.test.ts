@@ -87,9 +87,9 @@ d('fenced commit', () => {
     const { clock, store, view } = setup(at(9, 0));
     await store.enqueueRefresh(pacificDay(clock.t), 8);
     const lease = await admitManual(store);
-    await view.casSettings({ version: 0, watchlist: [], blocklist: [] });
+    await view.casSettings({ version: 1, watchlist: [], blocklist: [] });
     expect(await store.commit({ ...base, lease })).toEqual({ kind: 'conflict', what: 'view' });
-    const fixed = { ...base, lease, versions: { ...base.versions, settingsVersion: 1 } };
+    const fixed = { ...base, lease, versions: { ...base.versions, settingsVersion: 2 } };
     expect(await store.commit({ ...fixed, hides: [{ op: 'bad' as 'move', actionId: 'a', oid: 'o' }] })).toEqual({ kind: 'invalid', what: 'hide-op' });
     expect(await store.commit(fixed)).toMatchObject({ kind: 'ok' });
     const pub = await store.readPublished();

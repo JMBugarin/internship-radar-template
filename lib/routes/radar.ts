@@ -7,11 +7,11 @@ import { beforeDeadline, canSend, dispatch } from '../alerts.js';
 import type { Card } from '../identity.js';
 import { checkFormatArray, FORMAT_FIELDS, readLayoutStatus, hashPairs, hmgetFields, KEY } from '../lua.js';
 import { enabledSources, purgePending, sourcesState, usableSources } from '../policy.js';
-import { keeps, loadProfile, type LoadedProfile } from '../profile.js';
+import { loadProfile, type LoadedProfile } from '../profile.js';
 import { decodePublished } from '../publish.js';
 import { DISPATCH_BUDGET_MS, RESERVATION_BUDGET_MS, reserveDispatch, runScan, type Trigger } from '../scan.js';
 import { KICK_QUIET_MS, type RequestRecord, type SlotRecord } from '../store-scan.js';
-import { parseView, WATCH_FIELD } from '../store-view.js';
+import { BLOCK_FIELD, parseView, WATCH_FIELD } from '../store-view.js';
 import { closedSlots, nextScanWindow, pacificDate, pacificDay, SCHEDULE_IDS, scheduleOf, slotsOfDay } from '../time.js';
 import { SOURCES, type SourceName } from '../types.js';
 import { buildView } from '../view.js';
@@ -248,33 +248,47 @@ export async function hide(req: Request, deps: Deps): Promise<Response> {
   const resetAt = await deps.account.reserveRead('hide', now, HIDE_BURST, HIDES_PER_DAY);
   if (resetAt) return readLimit(resetAt, now);
   const fields = ['pubVersion', 'policyVersion', 'enabled', 'purge', 'hideIndex', 'settingsVersion', ...FORMAT_FIELDS];
-  // The watchlist mirror is returned only for a watched opening's entry.
-  const [rawStatus, metadata, mirror] = await deps.redis.eval(`
+  const [rawStatus, metadata, kept] = await deps.redis.eval(`
 local st = redis.call('HMGET', KEYS[1], unpack(ARGV, 2))
-${checkFormatArray('st', 6)}local value, w
-if st[5] == '2' then
-  local got = redis.call('HMGET', KEYS[2], string.sub(ARGV[1], 1, 2), '${WATCH_FIELD}')
-  local _, pos = string.find(got[1] or '', '\\n' .. ARGV[1] .. ' ', 1, true)
-  if pos then value = string.match(got[1], '([^\\n]+)', pos + 1) end
-  if value and string.find(value, ';', 1, true) then w = got[2] end
-elseif st[5] == '1' then
-  value = redis.call('HGET', KEYS[2], ARGV[1])
+${checkFormatArray('st', 6)}
+local function matches(companies, mirror)
+  local entries = {}
+  for name in string.gmatch(mirror or '', '[^|]+') do entries[name] = true end
+  for company in string.gmatch(companies, '[^|]+') do
+    if entries[company] then return true end
+    for pos in string.gmatch(company, '() ') do
+      if entries[string.sub(company, 1, pos - 1)] then return true end
+    end
+  end
+  return false
 end
-return {st, value or '', w or ''}`, [deps.scan.key(KEY.status), deps.scan.key(KEY.hideCards)], [oid, ...fields]) as [unknown, string, string];
+local index = st[5]
+local field = index == '1' and ARGV[1] or string.sub(ARGV[1], 1, 2)
+local got = redis.call('HMGET', KEYS[2], field, '${WATCH_FIELD}', '${BLOCK_FIELD}')
+local row = got[1]
+if row and (index == '3' or index == '2') then
+  local _, pos = string.find(row, '\\n' .. ARGV[1] .. ' ', 1, true)
+  row = pos and string.match(row, '([^\\n]+)', pos + 1)
+end
+if not row then return {st, '', 0} end
+local entry, display, companies
+if index == '3' then
+  local separator
+  entry, display, separator, companies = string.match(row, '^([^;]+);([^;]*)(;?)(.*)$')
+  if not entry or matches(display, got[3]) then return {st, '', 0} end
+  if separator == '' then companies = display end
+elseif (index == '1' or index == '2') and (got[3] == '' or (not got[3] and (st[6] or '0') == '0')) then
+  -- Earlier indexes lack a display company. They are usable only with a known empty blocklist.
+  entry, companies = string.match(row, '^([^;]+);?(.*)$')
+else
+  return {st, '', 0}
+end
+return {st, entry, matches(companies, got[2]) and 1 or 0}`, [deps.scan.key(KEY.status), deps.scan.key(KEY.hideCards)], [oid, ...fields]) as [unknown, string, number];
   const st = hmgetFields(rawStatus, fields);
-  // Every publication carries the compact lookup; without one there is nothing to hide yet.
-  let expiry: number | undefined;
-  if (st.hideIndex) {
-    const [entry = '', watch = ''] = String(metadata ?? '').split(';');
-    const [end, ...sources] = entry.split(',');
-    const usable = usableSources(st);
-    if (sources.length && sources.every((source) => SOURCES.some((s) => s === source && usable[s]))) {
-      // Past its boundary a watched opening is visible only while a company that kept it is
-      // on the watchlist of this settings version, which the write fences (SPEC 6.8, 11.3).
-      const kept = watch !== '' && keeps({ watch: watch.split('|') }, String(mirror ?? '').split('|').filter(Boolean));
-      expiry = kept ? Number.MAX_SAFE_INTEGER : Number(end);
-    }
-  }
+  const [end, ...sources] = metadata.split(',');
+  const usable = usableSources(st);
+  const validSources = sources.length && sources.every((source) => SOURCES.some((s) => s === source && usable[s]));
+  const expiry = validSources && (Number(kept) ? Number.MAX_SAFE_INTEGER : Number(end));
   if (!expiry || now >= expiry) return json({ error: 'stale' }, 409);
   const r = await deps.view.hide(oid, Number(st.pubVersion ?? 0), expiry, Number(st.policyVersion ?? 0), Number(st.settingsVersion ?? 0));
   if (r.kind === 'stale') return json({ error: 'stale' }, 409);

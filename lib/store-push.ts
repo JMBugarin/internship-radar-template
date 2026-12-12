@@ -73,7 +73,7 @@ return 1
 `;
 
 // KEYS: outbox, outboxMeta, regs, meta, status, view.
-// ARGV: clock, id, meta, endpointHash, registrationId, sendBy, pubVersion, hiddenVersion,
+// ARGV: clock, id, meta, endpointHash, registrationId, effective deadline, pubVersion, hiddenVersion,
 //       settingsVersion, policyVersion, slim meta, action ('claim' | 'cancel').
 const CLAIM = `${CLOCK}${WRITE_CHECKS}
 if #KEYS ~= 6 or #ARGV ~= 12 or not natural(ARGV[6]) then return {'changed'} end
@@ -199,7 +199,7 @@ export class PushStore {
   }
 
   /** Claim (or cancel) a pending delivery under the version checks of SPEC 10.3. */
-  async settle(entry: OutboxEntry, v: ClaimVersions, action: 'claim' | 'cancel'): Promise<ClaimResult> {
+  async settle(entry: OutboxEntry, v: ClaimVersions, action: 'claim' | 'cancel', deadline = entry.meta.sendBy): Promise<ClaimResult> {
     const d = entry.meta;
     const res = strs(
       await this.r.eval(
@@ -211,7 +211,7 @@ export class PushStore {
           entry.raw,
           d.endpointHash,
           d.registrationId,
-          String(d.sendBy),
+          String(deadline),
           String(v.pubVersion),
           String(v.hiddenVersion),
           String(v.settingsVersion),

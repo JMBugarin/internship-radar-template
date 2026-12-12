@@ -324,7 +324,7 @@ describe.skipIf(!up)('scan bytes, deadlines and read allowance', () => {
     expect((await postHide(current.oid)).status).toBe(409);
     expect(fullRead).not.toHaveBeenCalled();
     expect((await r.deps.view.read()).actions).toEqual([]);
-    await r.deps.redis.hset(key(r, KEY.status), { hideIndex: '2' });
+    await r.deps.redis.hset(key(r, KEY.status), { hideIndex: '3' });
     expect((await postHide(current.oid)).status).toBe(200);
   });
 
@@ -380,10 +380,10 @@ describe.skipIf(!up)('scan bytes, deadlines and read allowance', () => {
     const st = await r.deps.scan.readStatus();
     const cards = (await published(r)).cards;
     expect(cards).toHaveLength(stable.length + 1);
-    // One field per oid prefix, plus the watchlist mirror (SPEC 6.8).
+    // One field per oid prefix, plus the settings mirrors (SPEC 6.8).
     const fields = await r.deps.redis.hkeys(key(r, KEY.hideCards));
-    expect(fields).toContain('w');
-    const buckets = fields.length - 1;
+    expect(fields).toEqual(expect.arrayContaining(['w', 'b']));
+    const buckets = fields.length - 2;
     expect(buckets).toBe(new Set(cards.map((c) => c.oid.slice(0, 2))).size);
     expect(buckets).toBeLessThanOrEqual(256);
     expect(Number(st.scanWorkDay)).toBe(day.start);

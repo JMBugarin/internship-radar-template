@@ -9,9 +9,9 @@ import type { StatusResponse } from '../lib/api-types.js';
 import { hashPassphrase } from '../lib/auth.js';
 import { login, settings } from '../lib/routes/account.js';
 import { hide, LISTINGS_BURST, LISTINGS_PER_DAY, listings, refresh, scheduleTrigger, STATUS_DAILY_UNITS, status, unhide } from '../lib/routes/radar.js';
-import { KEY } from '../lib/lua.js';
+import { KEY, resultBytes } from '../lib/lua.js';
 import { decodePublished } from '../lib/publish.js';
-import { runScan } from '../lib/scan.js';
+import { PROPOSAL_TARGET_BYTES, PUBLISHED_LIMIT_BYTES, runScan } from '../lib/scan.js';
 import { pacificDate, pacificDay, scheduleOf } from '../lib/time.js';
 import { filler, simplifyRow, vanshRow } from '../tests/helpers/fixtures.js';
 import { LOCAL_TOKEN, LOCAL_URL, localAvailable } from '../tests/helpers/redis.js';
@@ -220,16 +220,39 @@ describe.skipIf(!up)('measured Redis commands per path', () => {
     });
     expect((await r.deps.scan.readStatus()).outboxPending).toBe('0');
 
-    // Hiding a watchlist opening also returns the normalized watchlist for the keep check
-    // (SPEC 6.8, 11.3). Measured last among the paths that change the publication.
-    const other = decodePublished((await r.deps.scan.readPublished()).published).cards.find((c) => c.oid !== oid && c.company.startsWith('Company'))!;
-    const s = await r.deps.view.getSettings();
-    expect((await r.deps.view.casSettings({ ...s, watchlist: [...s.watchlist, other.company] })).ok).toBe(true);
-    r.clock.t = at(23, 11, 31);
-    expect(await runScan(r.deps, delivery(at(23, 11, 30), 'watch'), noSleep)).toMatchObject({ outcome: 'done', changed: true });
-    const watched = decodePublished((await r.deps.scan.readPublished()).published).cards.find((c) => c.watch);
-    expect(watched?.oid).toBe(other.oid);
-    await measure('hide, watchlist opening', async () => expect((await hide(request('POST', '/api/hide', cookie, { oid: watched!.oid }), r.deps)).status).toBe(200));
+    // One published requisition with enough distinct names to exceed the Hide allowance
+    // if the lookup returns its deciding companies. Include authentication and the write.
+    const large = rig(at(23, 11, 30));
+    const rows = Array.from({ length: 1200 }, (_, i) => simplifyRow(i, {
+      company_name: `${i === 0 ? 'Meta' : 'Acme'} ${'x'.repeat(68)}${String(i).padStart(4, '0')}`,
+      url: 'https://boards.greenhouse.io/shared/jobs/123456',
+    }));
+    large.feed.set('simplify', rows);
+    large.feed.set('vansh', filler(60, 'v'));
+    const commitLarge = large.deps.scan.commit.bind(large.deps.scan);
+    large.deps.scan.commit = (input) => {
+      const commitBytes = large.deps.scan.commitBytes(input);
+      const publicationBytes = resultBytes(input.published);
+      expect(commitBytes).toBeLessThanOrEqual(PROPOSAL_TARGET_BYTES);
+      expect(publicationBytes).toBeLessThanOrEqual(PUBLISHED_LIMIT_BYTES);
+      console.log('1,200-company publication and commit bytes', publicationBytes, commitBytes);
+      return commitLarge(input);
+    };
+    expect(await manual(large)).toMatchObject({ outcome: 'done' });
+    const cards = decodePublished((await large.deps.scan.readPublished()).published).cards;
+    expect(cards).toHaveLength(1);
+    expect(cards[0]!.watch).toHaveLength(1200);
+    const settingsBefore = await large.deps.view.getSettings();
+    expect((await large.deps.view.casSettings({ ...settingsBefore, watchlist: [...settingsBefore.watchlist, 'Acme'] })).ok).toBe(true);
+    large.clock.t = cards[0]!.expiresAt;
+    // The authenticated session must still be active at the boundary.
+    const signedIn = await session(large);
+    await measure('hide, watchlist opening', async () => {
+      const res = await hide(request('POST', '/api/hide', signedIn, { oid: cards[0]!.oid }), large.deps);
+      expect(res.status).toBe(200);
+    });
+    const largeHide = results['hide, watchlist opening']!;
+    expect(largeHide.requestBytes + largeHide.responseBytes).toBeLessThanOrEqual(6000);
 
     for (const kind of ['listings', 'status'] as const) {
       if (kind === 'status') await r.deps.redis.set(r.deps.account.allowKey(kind, pacificDate(r.clock.t)), STATUS_DAILY_UNITS);

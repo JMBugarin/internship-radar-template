@@ -130,17 +130,17 @@ export function onList(company: string, list: readonly string[]): boolean {
 }
 
 /** A member company that keeps the opening past its boundary is on the watchlist (SPEC 6.8). */
-export function keeps(o: { watch?: readonly string[] }, watchlist: readonly string[]): boolean {
-  return !!o.watch?.some((c) => onList(c, watchlist));
+export function keeps(o: { company: string; watch?: readonly string[] }, watchlist: readonly string[]): boolean {
+  return o.watch ? o.watch.some((c) => onList(c, watchlist)) : onList(o.company, watchlist);
 }
 
 /**
  * The opening counts as a watchlist opening: its shown company, or a member company that
- * qualified it at scan time, is on the watchlist. Routing, chips, fit, holding and alerts
+ * decides its lifetime, is on the watchlist. Routing, chips, fit, holding and alerts
  * all use this one rule (SPEC 6.8, 7.2, 11.1).
  */
 export function watchedOpening(o: { company: string; watch?: readonly string[] }, watchlist: readonly string[]): boolean {
-  return onList(o.company, watchlist) || keeps(o, watchlist);
+  return keeps(o, watchlist) || (!!o.watch && onList(o.company, watchlist));
 }
 
 function sentence(s: string): string {

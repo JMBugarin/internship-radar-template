@@ -84,9 +84,8 @@ export function reserveAlerts(input: {
     const id = identity.ids[oid];
     if (!card || !id || id.alertId) continue;
     if (!alertEligible(card, input.view, input.hidden, profile, now)) continue;
-    // A watched opening outlives its boundary while listed, so only the 24-hour window and
-    // the claim-time check bound its delivery (SPEC 6.8, 10.2).
-    const sendBy = keeps(card, input.view.settings.watchlist) ? now + SEND_WINDOW_MS : Math.min(card.expiresAt, now + SEND_WINDOW_MS);
+    // The reservation window is fixed. The fenced claim applies the current card boundary.
+    const sendBy = now + SEND_WINDOW_MS;
     const alertId = randomUUID();
     id.alertId = alertId;
     id.alertAt = now;
@@ -255,7 +254,8 @@ export async function dispatch(deps: Deps, budgetMs: number): Promise<DispatchRe
         report.skipped++;
         continue;
       }
-      const r = await store(deps.push.settle(e, versions, 'claim')).catch(() => 'timeout' as const);
+      const deadline = keeps(card, view.settings.watchlist) ? e.meta.sendBy : Math.min(e.meta.sendBy, card.expiresAt);
+      const r = await store(deps.push.settle(e, versions, 'claim', deadline)).catch(() => 'timeout' as const);
       if (r === 'limit') return;
       if (r !== 'claimed') {
         if (r === 'cancelled' || r === 'expired') report.cancelled++;

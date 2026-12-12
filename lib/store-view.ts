@@ -24,36 +24,39 @@ export interface ViewState {
   actions: HideAction[];
 }
 
-/** Field of the Hide lookup hash holding the normalized watchlist (SPEC 6.8, 11.3). */
+/** Normalized company lists in the Hide lookup hash (SPEC 6.8, 11.3). */
 export const WATCH_FIELD = 'w';
+export const BLOCK_FIELD = 'b';
 
-/** The watchlist as normalized names joined by `|`; normalized names never contain it. */
-export function watchMirror(watchlist: readonly string[]): string {
-  return [...new Set(watchlist.map(normCompany).filter(Boolean))].join('|');
+/** A company list as normalized names joined by `|`; normalized names never contain it. */
+export function listMirror(list: readonly string[]): string {
+  return [...new Set(list.map(normCompany).filter(Boolean))].join('|');
 }
 
 // Versions are mirrored into the status hash, so a status poll is one read (SPEC 13.2). The
-// normalized watchlist is mirrored into the Hide lookup, so Hide needs no settings read.
+// watchlist and blocklist are mirrored into the Hide lookup, so Hide needs no settings read.
 // KEYS: view, status, Hide lookup. ARGV: clock, version, settings JSON, watchlist mirror,
-// mode ('save' | 'upgrade'), defaults revision. Settings saved before the current defaults
+// mode ('save' | 'upgrade'), defaults revision, blocklist mirror. Settings saved before the current defaults
 // revision accept only the upgrade write, so a form loaded before the upgrade conflicts
 // instead of dropping the added names (SPEC 11.4).
 const SETTINGS_CAS = `${WRITE_CHECKS}${formatGuard('KEYS[2]')}
-if #KEYS ~= 3 or #ARGV ~= 6 then return {0, 0, '', ''} end
+if #KEYS ~= 3 or #ARGV ~= 7 then return {0, 0, '', ''} end
 local cur = redis.call('HMGET', KEYS[1], 'settingsVersion', 'settingsDefaults')
 local v = tonumber(cur[1] or '0')
-if v ~= tonumber(ARGV[2]) then
-  return {0, v, redis.call('HGET', KEYS[1], 'settings') or '', cur[2] or ''}
+-- Unsaved revision-two defaults use form version 1. The stored scan fence stays 0 until a write.
+local formVersion = math.max(v, 1)
+if formVersion ~= tonumber(ARGV[2]) then
+  return {0, formVersion, redis.call('HGET', KEYS[1], 'settings') or '', cur[2] or ''}
 end
 if ARGV[5] ~= 'upgrade' and v > 0 and cur[2] ~= ARGV[6] then
   return {0, v, redis.call('HGET', KEYS[1], 'settings') or '', cur[2] or '', 'legacy'}
 end
-v = next_version(KEYS[1], 'settingsVersion')
+v = v == 0 and '2' or next_version(KEYS[1], 'settingsVersion')
 key_type(KEYS[2], 'hash')
 key_type(KEYS[3], 'hash')
 redis.call('HSET', KEYS[1], 'settings', ARGV[3], 'settingsVersion', v, 'settingsDefaults', ARGV[6])
 redis.call('HSET', KEYS[2], 'settingsVersion', v)
-redis.call('HSET', KEYS[3], '${WATCH_FIELD}', ARGV[4])
+redis.call('HSET', KEYS[3], '${WATCH_FIELD}', ARGV[4], '${BLOCK_FIELD}', ARGV[7])
 return {1, v, ARGV[3], ARGV[6]}
 `;
 
@@ -207,7 +210,7 @@ export class ViewStore {
     const fields = ['settings', 'settingsVersion', 'settingsDefaults'];
     const f = hmgetFields(await this.r.eval(`${formatGuard('KEYS[1]')}return redis.call('HMGET', KEYS[2], unpack(ARGV))`, [this.k(KEY.status), this.k(KEY.view)], fields), fields);
     const version = Number(f.settingsVersion ?? 0);
-    return { settings: decodeSettings(f.settings, version, f.settingsDefaults), raw: f.settings, legacy: isLegacy(version, f.settingsDefaults) };
+    return { settings: decodeSettings(f.settings, Math.max(version, 1), f.settingsDefaults), raw: f.settings, legacy: isLegacy(version, f.settingsDefaults) };
   }
 
   /** Current settings. The first read of legacy settings stores them merged (SPEC 11.4). */
@@ -230,7 +233,7 @@ export class ViewStore {
     const json = JSON.stringify({ watchlist: s.watchlist, blocklist: s.blocklist });
     if (restBytes(json) > SETTINGS_BYTES) return { ok: false, settings: (await this.readSettings()).settings, error: 'capacity' };
     const [ok, v, raw, defaults, legacy] = strs(
-      await this.r.eval(SETTINGS_CAS, [this.k(KEY.view), this.k(KEY.status), this.k(KEY.hideCards)], [this.clockArg(), String(s.version), json, watchMirror(s.watchlist), mode, String(SETTINGS_DEFAULTS)]),
+      await this.r.eval(SETTINGS_CAS, [this.k(KEY.view), this.k(KEY.status), this.k(KEY.hideCards)], [this.clockArg(), String(s.version), json, listMirror(s.watchlist), mode, String(SETTINGS_DEFAULTS), listMirror(s.blocklist)]),
     );
     return { ok: ok === '1', settings: decodeSettings(raw || undefined, Number(v), defaults || undefined), ...(legacy ? { legacy: true as const } : {}) };
   }

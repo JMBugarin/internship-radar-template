@@ -5,7 +5,7 @@ import type { Display, Row } from '../lib/candidates.js';
 import { advance, emptyIdentity, EXPIRY_MS, type Card, type IdentityState, type SourceInput } from '../lib/identity.js';
 import { onList } from '../lib/profile.js';
 import { hideBuckets } from '../lib/scan.js';
-import { parseView, watchMirror, withDefaults } from '../lib/store-view.js';
+import { parseView, listMirror, withDefaults } from '../lib/store-view.js';
 import { DEFAULT_WATCHLIST, SETTINGS_LIST_LIMIT } from '../lib/types.js';
 import { buildView } from '../lib/view.js';
 import { EMPTY, filtersToSearch, isHeld, isLive, matches, parseFilters } from '../src/filters.js';
@@ -100,7 +100,7 @@ describe('held watchlist openings at scan time (SPEC 6.8)', () => {
     const { st, newId } = established();
     const r = advance(st, ok([simplify('m1', 'Meta', T0 - 60 * D), simplify('x1', 'Acme', T0 - 60 * D)]), T0, newId, META);
     expect(r.cards).toEqual([]);
-    expect(r.held.map((c) => [c.company, c.watch, c.expiresAt])).toEqual([['Meta', ['meta'], T0 - 60 * D + EXPIRY_MS]]);
+    expect(r.held.map((c) => [c.company, c.watch, c.expiresAt])).toEqual([['Meta', undefined, T0 - 60 * D + EXPIRY_MS]]);
     expect(r.discoveries).toEqual([]);
     expect(r.hot.has('simplify:m1')).toBe(true);
     expect(r.hot.has('simplify:x1')).toBe(false);
@@ -116,7 +116,7 @@ describe('held watchlist openings at scan time (SPEC 6.8)', () => {
   it('marks a current watchlist opening, keeps it with the same boundary once past it, and drops it when delisted', () => {
     const { st, newId } = established();
     const first = advance(st, ok([simplify('m1', 'Meta', T0 - H), simplify('x1', 'Acme', T0 - H)]), T0, newId, META);
-    expect(first.cards.map((c) => [c.company, c.watch])).toEqual([['Meta', ['meta']], ['Acme', undefined]]);
+    expect(first.cards.map((c) => [c.company, c.watch])).toEqual([['Meta', undefined], ['Acme', undefined]]);
     const meta = first.cards[0]!;
     const later = advance(first.state, ok([simplify('m1', 'Meta', T0 - H), simplify('x1', 'Acme', T0 - H)]), T0 - H + EXPIRY_MS, newId, META);
     expect(later.cards).toEqual([]);
@@ -136,7 +136,7 @@ describe('held watchlist openings at scan time (SPEC 6.8)', () => {
   it('holds a standalone shortlink at a watchlist company, with a boundary already past', () => {
     const { st, newId } = established();
     const r = advance(st, ok([], [vansh('v1', 'Meta', T0 - 30 * D)]), T0, newId, META);
-    expect(r.held.map((c) => [c.sources, c.title, c.watch])).toEqual([[['vansh'], 'Backend Engineer Intern', ['meta']]]);
+    expect(r.held.map((c) => [c.sources, c.title, c.watch])).toEqual([[['vansh'], 'Backend Engineer Intern', undefined]]);
     expect(r.held[0]!.expiresAt).toBeLessThanOrEqual(T0);
     expect(r.hot.has('vansh:v1')).toBe(true);
   });
@@ -144,7 +144,9 @@ describe('held watchlist openings at scan time (SPEC 6.8)', () => {
   it('keeps the companies of every direct member, so a member company qualifies the group', () => {
     const { st, newId } = established();
     const groupId = 'req:greenhouse:shared:1';
-    const r = advance(st, ok([simplify('a1', 'Acme', T0 - 20 * D, { groupId }), simplify('b1', 'Meta', T0 - 20 * D, { groupId })]), T0, newId, META);
+    const rows = [simplify('a1', 'Acme', T0 - 20 * D, { groupId }), simplify('b1', 'Meta', T0 - 20 * D, { groupId })];
+    for (const row of rows) row.display!.locs = [{ text: 'Denver, CO', state: 'CO', remote: false, us: true, preferred: false }];
+    const r = advance(st, ok(rows), T0, newId, META);
     expect(r.held.map((c) => [c.company, c.members, c.watch])).toEqual([['Acme', ['simplify:a1', 'simplify:b1'], ['acme', 'meta']]]);
     const v = view(r.held, ['Meta'], T0);
     expect(v.main.map((i) => [i.company, i.keep, i.watchlist])).toEqual([['Acme', true, true]]);
@@ -156,7 +158,7 @@ describe('held watchlist openings at scan time (SPEC 6.8)', () => {
     const direct = simplify('m1', 'Meta', T0 - H);
     const alias = vansh('v1', 'Meta', T0 - 4 * D, 'software engineer');
     const r = advance(st, ok([direct], [alias]), T0, newId, META);
-    expect(r.cards.map((c) => [c.members, c.watch])).toEqual([[['simplify:m1'], ['meta']]]);
+    expect(r.cards.map((c) => [c.members, c.watch])).toEqual([[['simplify:m1'], undefined]]);
     expect(r.hot.has('vansh:v1')).toBe(true);
     const unwatched = advance(st, ok([direct], [alias]), T0, ids());
     expect(unwatched.hot.has('vansh:v1')).toBe(false);
@@ -243,18 +245,19 @@ describe('held cards at read time (SPEC 6.8, 11.1, 11.2)', () => {
   });
 
   it('writes the boundary, sources and member companies into the Hide lookup with the normalized watchlist', () => {
-    const buckets = hideBuckets(cards, ['Meta', 'Google LLC']);
+    const buckets = hideBuckets(cards, ['Meta', 'Google LLC'], ['Example LLC']);
     const fields = new Map<string, string>();
     for (let i = 0; i < buckets.length; i += 2) fields.set(buckets[i]!, buckets[i + 1]!);
     expect(fields.get('w')).toBe('meta|google');
+    expect(fields.get('b')).toBe('example');
     const held = scan.held[0]!;
     expect(fields.get(held.oid.slice(0, 2))).toContain(`\n${held.oid} ${held.expiresAt},simplify;meta`);
     const acme = scan.cards.find((c) => c.company === 'Acme')!;
     expect(fields.get(acme.oid.slice(0, 2))).toContain(`\n${acme.oid} ${acme.expiresAt},simplify`);
-    expect(fields.get(acme.oid.slice(0, 2))).not.toContain(`${acme.oid} ${acme.expiresAt},simplify;`);
-    expect(watchMirror(['Meta', 'meta', ' ', 'Two Sigma Inc'])).toBe('meta|two sigma');
+    expect(fields.get(acme.oid.slice(0, 2))).toContain(`${acme.oid} ${acme.expiresAt},simplify;acme`);
+    expect(listMirror(['Meta', 'meta', ' ', 'Two Sigma Inc'])).toBe('meta|two sigma');
     // An empty publication writes no lookup fields, so it costs no extra commands.
-    expect(hideBuckets([], ['Meta'])).toEqual([]);
+    expect(hideBuckets([], ['Meta'], [])).toEqual([]);
   });
 });
 

@@ -5,34 +5,33 @@ import { FeedRejected, parseBody, shrinkCheck, type Row } from './candidates.js'
 import { decodeIdentity, decodeSnapshot, encodeIdentity, encodeSnapshot, type Snapshot, type SourcesState, type SourceState } from './codec.js';
 import type { Deps } from './deps.js';
 import { FEED_URL, fetchFeed, FETCH_TIMEOUT_MS, MIN_BACKOFF_MS } from './feed.js';
-import { advance, type AdvanceResult, type IdentityState, type SourceInput } from './identity.js';
+import { advance, type AdvanceResult, type Card, type IdentityState, type SourceInput } from './identity.js';
 import { hashBytes, resultBytes } from './lua.js';
+import { normCompany } from './normalize.js';
 import { purgePending, sourcesState, usableSources } from './policy.js';
 import { loadProfile, onList, type LoadedProfile } from './profile.js';
 import { buildPublished, decodePublished, encodePublished } from './publish.js';
 import { ADMIT_CALL_RESERVE_MS, COMMIT_LIMIT_BYTES, MAX_WAIT_MS, ScanStore, type AdmitResult, type CommitInput, type Lease } from './store-scan.js';
 import { MAX_SUBSCRIPTIONS, parsePush, SUBSCRIPTION_BYTES, type Delivery, type OutboxEntry, type PushState } from './store-push.js';
-import { HIDE_LIMIT, parseView, SETTINGS_BYTES, WATCH_FIELD, watchMirror, type ViewState } from './store-view.js';
+import { BLOCK_FIELD, HIDE_LIMIT, listMirror, parseView, SETTINGS_BYTES, WATCH_FIELD, type ViewState } from './store-view.js';
 import { closedSlots, slotClose, slotKey } from './time.js';
 import { SOURCES, type SourceName } from './types.js';
 
 export const PROPOSAL_TARGET_BYTES = 1_000_000;
 export const READ_TARGET_BYTES = 1_200_000;
-// UUIDs have 256 two-digit prefixes. Replacing the lookup takes one batched HSET. An entry
-// is `boundary,sources` plus `;company|company` for a watched opening. Field `w` holds the
-// normalized watchlist those companies are checked against (SPEC 6.8, 11.3).
-export function hideBuckets(cards: readonly { oid: string; expiresAt: number; sources: readonly string[]; watch?: readonly string[] }[], watchlist: readonly string[]): string[] {
+// Bucket by UUID prefix so the lookup is replaced in one batched HSET.
+export function hideBuckets(cards: readonly Card[], watchlist: readonly string[], blocklist: readonly string[]): string[] {
   const buckets = new Map<string, string[]>();
   for (const card of cards) {
     const prefix = card.oid.slice(0, 2);
     const entries = buckets.get(prefix) ?? [];
-    const watch = card.watch?.length ? `;${card.watch.join('|')}` : '';
-    entries.push(`\n${card.oid} ${[card.expiresAt, ...card.sources].join(',')}${watch}`);
+    const watch = card.watch ? `;${card.watch.join('|')}` : '';
+    entries.push(`\n${card.oid} ${[card.expiresAt, ...card.sources].join(',')};${normCompany(card.company)}${watch}`);
     buckets.set(prefix, entries);
   }
   // An empty publication has nothing to hide, so it writes no lookup fields at all.
   if (buckets.size === 0) return [];
-  return [...Array.from(buckets).flatMap(([prefix, entries]) => [prefix, entries.join('')]), WATCH_FIELD, watchMirror(watchlist)];
+  return [...Array.from(buckets).flatMap(([prefix, entries]) => [prefix, entries.join('')]), WATCH_FIELD, listMirror(watchlist), BLOCK_FIELD, listMirror(blocklist)];
 }
 
 export const PUBLISHED_LIMIT_BYTES = 300_000;
@@ -364,7 +363,7 @@ function propose(
       state: { ...(sourcesState(inputs.read.status)[f.source] ?? {}), lastAttemptAt: now, failedAt: now, error: 'capacity', outcome: 'failed:capacity', unconditional: true },
     };
   });
-  // Openings at watchlist companies carry `watch` and stay published past their boundary
+  // Openings at watchlist companies stay published past their boundary
   // while listed (SPEC 6.8). The commit fences settingsVersion, so this watchlist is in force.
   const watchlist = inputs.view.settings.watchlist;
   const result = advance(prior, eff.map((f) => f.input), now, randomUUID, (company) => onList(company, watchlist));
@@ -424,8 +423,8 @@ function propose(
     snapVansh: snaps.vansh,
     identity: encodeIdentity(result.state),
     published: encodePublished(published),
-    ...(changed || !inputs.read.status.hideIndex ? {
-      hideCards: hideBuckets(published.cards, watchlist),
+    ...(changed || inputs.read.status.hideIndex !== '3' ? {
+      hideCards: hideBuckets(published.cards, watchlist, inputs.view.settings.blocklist),
     } : {}),
     changed,
     outcome,

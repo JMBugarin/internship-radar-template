@@ -451,8 +451,7 @@ its observation is pruned, so a publisher re-date does not erase earlier pairing
 The compact row contains all the input needed to group or match after compaction. Store no
 display fields for expired members. For a listed member below its own and its effective
 opening's expiry boundaries, keep its display payload in the snapshot, even if absorbed.
-Also keep it for every listed member, aliases included, of an opening that carries `watch`
-or is held (section 6.8).
+Also keep it for every listed member, aliases included, of an opening watched at scan time (section 6.8).
 That payload contains the original validated display fields of section 6.7 and metadata
 needed for section 7. A shortlink suppressed by an expired direct match keeps a fresh
 display payload only while its own 72-hour clock allows it to stand alone. Strip display
@@ -516,34 +515,32 @@ restores the ordinary rule.
   shortlink whose own clock or opening has expired, if it is watched. A shortlink absorbed
   by several groups, a metadata alias of an unlisted expired direct opening, and a member
   held out of a new group stay out.
-- **Evidence.** A watched card, current or held, carries `watch`: the sorted normalized
-  companies of its deciding members. Its `expiresAt` stays the 72-hour boundary from
-  section 6.5. For a held shortlink it is the earliest of the clocks that expired it, so it
-  is already past. A current watched card therefore needs no scan to become held.
+- **Evidence.** Every published card identifies the normalized companies of its deciding
+  members, including companies outside the scan-time watchlist. The display company is
+  implicit when it provides all the evidence. Otherwise `watch` contains the complete
+  sorted set. The card retains its section 6.5 boundary. A continuing shortlink reaches
+  that boundary on the earliest of its own, home and assigned identity clocks.
 - **No limit.** Every held opening is published. Held cards count toward the publication,
   proposal and next-read limits of section 13.1 like any card. A proposal that does not fit
   follows the capacity recovery there. On the 2026-12-10 feeds with the default watchlist,
   412 of 506 cards were held, the publication was 71 KB and both bodies were accepted.
   With every company watched, 977 of 1,046 cards were held and the publication was
   185 KB. The vanshb03 body then did not fit and stayed on its previous snapshot.
-- **Display fields.** Keep each listed member's display payload while its opening is
-  watched, aliases included, so the card is complete at the boundary. A listed member
-  without one, because it was compacted before the company joined the watchlist, asks for
-  an unconditional body on the next scan, as in section 6.6. The whole held card waits
-  until every listed member has its payload, so its Apply link, sources and combined
-  fields never come from part of the group.
-- **Publication.** Held cards are published with the current cards, count toward the
-  published card total and the compact Hide lookup, and are never discoveries. `newCount`
-  excludes them. The commit fences `settingsVersion`, so a scan never publishes `watch`
-  evidence for a superseded watchlist.
-- **Reads.** A published card is current before `expiresAt`. After it, the card is current
-  only while a `watch` company matches the current watchlist. Listings, Hide and delivery
-  all use this rule with the settings they fence. A blocked display company still hides the
-  card. The watchlist chip, Main routing and the fit bonus apply when the display company
-  or a `watch` company is on the watchlist.
-- **Alerts.** Held cards never reserve alerts (section 10.2). A delivery reserved for a
-  watched opening keeps its 24-hour window across the boundary, and is cancelled at claim
-  time if the opening is no longer current.
+- **Display fields.** A watched group keeps every listed member's display payload. If an
+  alias has already been compacted, request its full body at the next fetch, even while
+  the direct opening is fresh. At the boundary, publish from the available displays
+  once every direct member has its display. Keep the direct Apply target and opening ID
+  while waiting for an alias. Restore its source and combined fields when its body arrives.
+- **Publication.** The worker publishes every eligible held card alongside the current
+  cards and includes it in the Hide lookup. Held cards contribute neither discoveries
+  nor `newCount`. The commit fences the settings version used to select the held cards.
+- **Reads.** A listed card stays current through its boundary when any deciding company
+  matches the current watchlist. This applies immediately when a company is added
+  between scans. Listings, client `keep`, Hide and delivery use this evidence. Blocking
+  the display company takes precedence. Routing, the watchlist chip and fit also
+  recognize a watched display company.
+- **Alerts.** Only an eligible fresh discovery can reserve an alert. At claim, apply the
+  current watchlist and the reservation deadline as described in sections 10.2–10.3.
 
 ## 7. Profile, fit, explanations and flags
 
@@ -843,9 +840,8 @@ is no reservation and no alert backlog for later subscribers.
 Write the opening's `alertId`, its immutable reservation time and its pending delivery
 records atomically with the new identity and publication. Each delivery stores
 `{alertId, oid, endpointHash, registrationId, state, sendBy}`. Capture subscribers at
-reservation. `sendBy` is 24 hours after reservation for an opening that carries `watch`
-matching the fenced watchlist (section 6.8). Otherwise it is the earlier of the opening
-expiry and 24 hours after reservation.
+reservation. Set `sendBy` to 24 hours after reservation. This lets a subsequent watchlist
+addition keep an existing delivery eligible through the ordinary opening boundary.
 Retain an identity's reservation marker for the identity's entire retention window.
 Verified merges preserve all attempted devices and the earliest reservation. If both
 identities have pending deliveries for a device, keep at most the earlier one, and
@@ -860,8 +856,10 @@ drain pending work. A scan that records an admitted failure can drain deliveries
 from the prior publication. Every dispatch first reserves a turn in the store
 while there is no live scan lease. Read the current publication and view in Node to decide eligibility.
 The `claimDelivery` script compares those versions and the source-policy version. It
-checks store time against `sendBy`, verifies the registration and checks the reservation
-and pending state in the outbox. On a match, mark the delivery attempted before its
+checks its own clock against the effective deadline. For a kept card this is the stored
+`sendBy`. For any other card it is the earlier of `sendBy` and the current publication
+boundary. At equality the delivery has expired. The script verifies the registration
+and pending reservation in the outbox. On a match, mark the delivery attempted before its
 single network request. Cancel pending work if a hide, block, source disable or removal
 took effect after reservation, or if the opening is no longer current under the current
 watchlist (section 6.8). Use a short request timeout and bounded concurrency
@@ -889,7 +887,7 @@ service worker has no fetch handler, so it never caches responses.
 
 None of the pages below shows a blocked or expired opening. A held watchlist opening
 (section 6.8) counts as current and carries a "Still open" chip. Each item has its
-72-hour boundary as `expiresAt`, and `keep: true` when a `watch` company is on the current
+72-hour boundary as `expiresAt`, and `keep: true` when a deciding company is on the current
 watchlist. An open page shows a `keep` item past its boundary as "Still open" and drops
 any other item there, without another reply.
 
@@ -926,14 +924,19 @@ Filters run in the browser over the loaded list and are kept in the URL query.
   ID, the version and `created`, which is false for an existing action. If the card is stale, return `409` and refetch. Allow up to 1,000
   stored hide actions. At capacity, return `409 hide-limit` for a new action.
   Undo and Unhide remain available. Validate against a compact lookup of each published
-  card's 72-hour boundary, sources and `watch` companies. Changed publications replace up
-  to 256 hash fields, one per two-digit opening ID prefix, plus field `w`, in one batched
-  hash write. Field `w` holds the normalized watchlist of the fenced settings. Every
-  settings write also rewrites it, so it always matches `settingsVersion`. The lookup
-  returns `w` only for an entry with `watch` companies. Past its boundary a card is
-  current only while one of them matches `w`. An upgraded store can use its per-opening
-  lookup until the next replacement. The hide script also fences the publication,
-  source-policy and settings versions. The device ignores placement from a reply older than its loaded snapshot.
+  card's boundary, sources, normalized display company and deciding companies. Each
+  changed publication replaces the ID-prefix buckets in one batched write. Nonempty
+  indexes include the normalized watchlist and blocklist in fields `w` and `b`.
+  Every settings write updates both mirrors atomically. Redis rejects a blocked display
+  company and matches each watchlist entry to a deciding company by exact name
+  or whole-word prefix. It returns the boundary, sources, keep bit
+  and versioned status. Company names stay inside the store. Hide checks source
+  usability and fences publication, source policy, settings and the effective expiry
+  at the write. The next scan rebuilds an older index even for an unchanged publication.
+  Until then, an older entry requires a known empty blocklist. On upgrade, if settings
+  were saved and index 2 lacks field `b`, every Hide returns `409`, even for an
+  unblocked opening. The first successful scan rebuilds index 3 with display companies
+  and restores Hide for unblocked openings. The device ignores placement from a reply older than its loaded snapshot.
   It applies a current confirmation to the returned opening, including a surviving
   opening after a merge, and keeps the server's sort order in every list. It applies the returned `hiddenVersion` without
   refetching listings only when its own write made the change and the version is exactly
@@ -967,7 +970,10 @@ first settings read stores the merged lists with the revision under the next
 performs the same upgrade and returns `409` with the merged lists. A form loaded before
 the upgrade therefore conflicts instead of dropping the additions, and a name removed
 later stays removed. Listings and scans merge in memory until the upgrade. Settings never
-saved use the full default watchlist.
+saved return the full default watchlist at form version 1. A first PUT from a version-0
+form gets `409` with those defaults. The first successful save writes version 2 and
+preserves intentional removals. Scan commits, Hide writes and delivery claims use the stored version, which stays at 0
+until that write.
 
 ### 11.5 Theme
 
@@ -1210,16 +1216,17 @@ admitted poll is an idle poll at the largest status size.
 | Scheduled admission requests | 32 × 116 calls of up to 30 KB. Commands are in scan work | | 111,360,000 |
 | Status | 32 × 5,200 commands. Up to 1,733 polls a day of 17 KB | 166,400 | 942,752,000 |
 | Listings | 240 + 31 × 90 = 3,030 reads. Up to 9 commands and 420 KB per read | 27,270 | 1,272,600,000 |
-| Hide | 240 + 31 × 40 = 1,480 hides. Up to 17 commands and 36 KB per hide | 25,160 | 53,280,000 |
+| Hide | 240 + 31 × 40 = 1,480 hides. Up to 17 commands and 6 KB per hide | 25,160 | 8,880,000 |
 | Dispatch starts and reads | 31 × 24. Up to 19 commands and 1.21 MB per run | 14,136 | 900,240,000 |
 | Delivery checks and subscription cleanup | 31 × 64. Up to 24 commands per check with a removal | 47,616 | 16,000,000 |
 | Other traffic | Operating allowance for enqueue, Undo and Unhide, denied and rejected calls, account changes and transport overhead | 26,000 | 474,000,000 |
-| **Total** | | **498,582** | **9,930,232,000** |
+| **Total** | | **498,582** | **9,885,832,000** |
 
-A hide measured 3.7 KB, and 4.1 KB for a watchlist opening, whose reply includes the
-lookup's normalized watchlist (section 11.3). At most 100 entries of 80 characters each
-normalize to under 32 KB, so 36 KB bounds a hide. A settings write also rewrites that
-field, two commands within the other-traffic allowance.
+The complete Hide path measured under 5 KB for both an ordinary opening and a
+1,200-company requisition. The lookup returns only the boundary, up to two source
+identifiers, a keep bit and fixed status fields. With the request scripts, bounded IDs
+and version fields, 6 KB covers the path. Settings writes update both list mirrors
+in the same hash command.
 
 Publication sizing and the user-state caps keep subsequent reads within the payload
 limits. The operating allowance covers counter checks on denied requests and the
@@ -1252,14 +1259,15 @@ desktop size.
 | --- | --- | --- |
 | `classify.test.ts`, `locations.test.ts` | Fresh programmer analysts and safety engineering are excluded. US evidence and remote flags carry through candidate, routing and pairing inputs. | V4 |
 | `normalize.test.ts`, `reqkey.test.ts`, `grouping.test.ts` | Fallback URL distinctions survive. Equal verified keys join. Distinct verified IDs and divergent shortlink metadata follow section 6.3. | V4 |
-| `identity.test.ts`, `hide.handler.test.ts` | Unique assignment on splits. A disappears, X keeps A's identity. X moves to B, A's state stays on A. X is hidden, absorbed and restored. Verified reissue keeps age and state. Undo still finds its action after a verified merge. | V3, V5, V7 |
+| `identity.test.ts`, `hide.handler.test.ts` | A watched continuation first becomes held at the earlier shortlink boundary. Unique assignment on splits. A disappears, X keeps A's identity. X moves to B, A's state stays on A. X is hidden, absorbed and restored. Verified reissue keeps age and state. Undo still finds its action after a verified merge. | V3, V5, V7 |
 | `feed-validation.test.ts`, `source.handler.test.ts` | Optional metadata defaults, source dates, known off-season, shrink recovery, conditional snapshots, failed and later successful bootstrap, source withdrawal and capacity recovery. | V1, V5, V6 |
 | `expiry.handler.test.ts`, `publication.handler.test.ts` | Age and display dates stay separate. An open tab and server reads expire at the boundary. Withdrawals return on their old clock. Retained matches survive compaction, failures and `304`. Material same-ID edits update the publication clock. | V1, V5, V6 |
 | `scan.handler.test.ts` | Admission cutoff after waiting, final spacing, duplicates, lease and deadline fencing, worker loss, attempt counts, covered and missed slots, cooldown and quota. | V1, V2 |
 | `alerts.handler.test.ts`, `push-endpoint.test.ts` | Atomic reservation, bootstrap eligibility, outbox recovery, no resend after claim, endpoint validation, no redirect, device removal and reservation merge. | V7 |
 | `auth.handler.test.ts`, `isolation.handler.test.ts` | Sessions and throttling, origin checks, test route denial, no Preview authority or cache leak. | V8 |
 | `view.test.ts` | Fit and order, watchlist and blocklist, flags, two-sentence explanations, and the "Company site" and "Unknown" platform labels. | V4, V7 |
-| `watchlist-held.test.ts`, `watchlist-held.handler.test.ts` | Every listed watchlist opening is published with no count limit. A watched card turns held at its boundary without a scan, and member companies decide keeping. Partial groups wait for their display fields. Hide and delivery follow the current watchlist. Legacy settings upgrade once, and the default list is the owner's full list. | V3, V5, V7 |
+| `usage.measure.ts` | A fresh shared requisition with 1,200 deciding companies fits the publication and commit limits. Its complete authenticated Hide stays within 6 KB. | V3, V5 |
+| `watchlist-held.test.ts`, `watchlist-held.handler.test.ts` | Every listed watchlist opening that fits is published. A compacted alias requests a full body before expiry and the direct Apply target survives a delayed alias. A Denver group routes by deciding company. A watchlist addition between scans keeps a card through its boundary. A blocked or concurrently invalidated Hide fails. The store clock expires claims at the boundary. Stale first saves return the full defaults and fresh forms can remove a name. | V3, V5, V7 |
 
 ### 14.2 Live acceptance and local failure fixtures
 

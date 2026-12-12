@@ -3,6 +3,7 @@
  * Pure: the caller supplies listed rows, the previous state, the time and an ID source.
  */
 import type { Display, Row } from './candidates.js';
+import { normCompany } from './normalize.js';
 import { seasonsCompatible, type Season } from './terms.js';
 import { type FlagCode, type Platform, type SourceName, type Specialty } from './types.js';
 
@@ -109,7 +110,7 @@ export interface Card {
   flags: FlagCode[];
   /**
    * Normalized companies of the members that decide watchlist keeping: the direct members,
-   * or the shortlink itself. Present when one was on the watchlist at scan time. While any
+   * or the shortlink itself. Omitted when the display company supplies the same evidence. While any
    * of them is on the current watchlist the card stays past `expiresAt` (SPEC 6.8).
    */
   watch?: string[];
@@ -449,14 +450,11 @@ export function advance(
   const rehydrate = new Set<SourceName>();
   const current = new Set<string>();
   /** Expired openings still listed at a watchlist company, by oid (SPEC 6.8). */
-  const heldRows = new Map<string, { id: IdentityRec; rows: Row[]; boundary: number; watch: string[] }>();
-  /** The members' companies when one of them is on the watchlist, else undefined. */
-  const watchOf = (rows: readonly Row[]): string[] | undefined =>
-    rows.some((r) => watched(r.company)) ? [...new Set(rows.map((r) => r.company))].sort() : undefined;
-  const hold = (oid: string, id: IdentityRec, rows: Row[], boundary: number, watch: string[]) => {
+  const heldRows = new Map<string, { id: IdentityRec; rows: Row[]; boundary: number }>();
+  const hold = (oid: string, id: IdentityRec, rows: Row[], boundary: number) => {
     const e = heldRows.get(oid);
-    if (!e) heldRows.set(oid, { id, rows, boundary, watch });
-    else heldRows.set(oid, { id, rows: [...e.rows, ...rows], boundary: Math.min(e.boundary, boundary), watch: [...new Set([...e.watch, ...watch])].sort() });
+    if (!e) heldRows.set(oid, { id, rows, boundary });
+    else heldRows.set(oid, { id, rows: [...e.rows, ...rows], boundary: Math.min(e.boundary, boundary) });
   };
   /** Key observations listed in this scan, as `key\0member`. */
   const keyedNow = new Set<string>();
@@ -507,8 +505,7 @@ export function advance(
         delete st.members[r.member]!.lastDirect;
         if (ownFresh(r.member)) hot.add(r.member);
       }
-      const watch = watchOf(g.direct);
-      if (watch) hold(oid, id, [...g.direct, ...g.aliases], id.ageRef + EXPIRY_MS, watch);
+      if (g.direct.some((r) => watched(r.company))) hold(oid, id, [...g.direct, ...g.aliases], id.ageRef + EXPIRY_MS);
       continue;
     }
     for (const r of g.direct) {
@@ -524,12 +521,15 @@ export function advance(
       hot.add(r.member);
       if (!r.display) rehydrate.add(r.source);
     }
-    const watch = watchOf(g.direct);
-    // A watched opening keeps every listed alias's display for its held card (SPEC 6.8).
-    if (watch) for (const r of g.aliases) hot.add(r.member);
+    if (g.direct.some((r) => watched(r.company))) {
+      for (const r of g.aliases) {
+        hot.add(r.member);
+        if (!r.display) rehydrate.add(r.source);
+      }
+      if (g.direct.some((r) => !r.display)) continue;
+    }
     const card = buildCard(oid, id, rows);
     if (!card) continue;
-    if (watch) card.watch = watch;
     cards.push(card);
     current.add(oid);
     if (grp.isNew && isDiscovery(rows, createdNow, establishedFresh, claims, grp, st, priorPlacement)) discoveries.push(oid);
@@ -550,12 +550,11 @@ export function advance(
     const id = st.ids[oid]!;
     if (now >= id.ageRef + EXPIRY_MS || !ownFresh(r.member)) {
       rec.expiredAt ??= now;
-      const watch = watchOf([r]);
-      if (watch) {
+      if (watched(r.company)) {
         // The earliest of the clocks that expired it, so the boundary is already past.
         const home = rec.source === 'simplify' ? undefined : st.ids[rec.homeOid];
         const boundary = Math.min(id.ageRef, rec.ageRef, home?.ageRef ?? Infinity) + EXPIRY_MS;
-        hold(oid, id, [r], boundary, watch);
+        hold(oid, id, [r], boundary);
       }
       continue;
     }
@@ -566,8 +565,6 @@ export function advance(
     const limit = grp.continuation ? Math.min(id.ageRef, rec.ageRef, home?.ageRef ?? rec.ageRef) + EXPIRY_MS : undefined;
     const card = buildCard(oid, id, [r], limit);
     if (!card) continue;
-    const watch = watchOf([r]);
-    if (watch) card.watch = watch;
     cards.push(card);
     current.add(oid);
     if (grp.isNew && createdNow.has(r.member) && establishedFresh.has(r.source)) discoveries.push(oid);
@@ -585,22 +582,17 @@ export function advance(
   for (const m of absorbedNow) if (ownFresh(m)) hot.add(m);
   for (const m of heldOut) st.members[m]!.expiredAt ??= now;
 
-  // Held cards: every listed member keeps its display in the snapshot. A member without
-  // one asks for a full body, and the card waits until all its members have it, so its
-  // Apply link and combined fields never come from a partial group (SPEC 6.6, 6.8).
+  // Keep requesting compacted displays. Only a missing alias may be left out of a
+  // held card: every direct member must participate in selecting its Apply target.
   const heldCards: Card[] = [];
-  for (const [oid, { id, rows, boundary, watch }] of heldRows) {
-    let complete = true;
+  for (const [oid, { id, rows, boundary }] of heldRows) {
     for (const r of rows) {
       hot.add(r.member);
-      if (!r.display) {
-        rehydrate.add(r.source);
-        complete = false;
-      }
+      if (!r.display) rehydrate.add(r.source);
     }
-    if (!complete) continue;
-    const card = buildCard(oid, id, rows, boundary);
-    if (card) heldCards.push({ ...card, watch });
+    if (rows.some((r) => r.source === 'simplify' && !r.display)) continue;
+    const card = buildCard(oid, id, rows.filter((r) => r.display), boundary);
+    if (card) heldCards.push(card);
   }
 
   for (const [oid, id] of Object.entries(st.ids)) {
@@ -765,6 +757,9 @@ function buildCard(oid: string, id: IdentityRec, rows: Row[], expiresAt = id.age
     expiresAt,
     flags: FLAG_ORDER.filter((f) => flags.has(f)),
   };
+  const direct = rows.filter((r) => r.source === 'simplify');
+  const companies = [...new Set((direct.length ? direct : rows).map((r) => r.company))].sort();
+  if (companies.length !== 1 || companies[0] !== normCompany(d.company)) card.watch = companies;
   if (d.applyUrl) card.applyUrl = d.applyUrl;
   if (postedAt !== undefined) card.postedAt = postedAt;
   return card;

@@ -831,7 +831,7 @@ blob(KEYS[18], ARGV[13])
 if lookup == 'replace' then
   table.insert(dels, KEYS[19])
   for k = i + 1, #ARGV, 2 do s(KEYS[19], ARGV[k], ARGV[k + 1]) end
-  s(C, 'hideIndex', '2')
+  s(C, 'hideIndex', '3')
 end
 
 local pv = num(g(C, 'pubVersion')) + 1

@@ -8,9 +8,9 @@ import { KEY } from '../lib/lua.js';
 import { settings as settingsRoute } from '../lib/routes/account.js';
 import { hide, listings } from '../lib/routes/radar.js';
 import { DISPATCH_BUDGET_MS } from '../lib/scan.js';
-import { watchMirror } from '../lib/store-view.js';
+import { listMirror } from '../lib/store-view.js';
 import { DEFAULT_WATCHLIST, WATCHLIST_ADDITIONS } from '../lib/types.js';
-import { filler, simplifyRow } from './helpers/fixtures.js';
+import { filler, simplifyRow, vanshRow } from './helpers/fixtures.js';
 import { localAvailable } from './helpers/redis.js';
 import { at, device, manual, published, rig, type Rig } from './helpers/rig.js';
 
@@ -59,7 +59,6 @@ async function nearBoundary(r: Rig) {
   expect(scanned).toMatchObject({ outcome: 'done', changed: true });
   const card = (await published(r)).cards.find((c) => c.company === 'Meta')!;
   expect(card.expiresAt).toBe(ageRef + EXPIRY_MS);
-  expect(card.watch).toEqual(['meta']);
   const outbox = Object.values((await r.deps.push.read()).outbox);
   expect(outbox.map((e) => [e.state, e.meta.oid])).toEqual([['pending', card.oid]]);
   // The delivery deadline is the 24-hour window, not the 72-hour boundary.
@@ -77,7 +76,7 @@ describe.skipIf(!up)('held watchlist openings on the local store', () => {
     r.feed.set('vansh', filler(60, 'v'));
     await manual(r);
     const boot = await published(r);
-    expect(boot.cards.map((c) => [c.company, c.watch])).toEqual([['Meta', ['meta']]]);
+    expect(boot.cards.map((c) => [c.company, c.watch])).toEqual([['Meta', undefined]]);
     expect(boot.cards[0]!.expiresAt).toBeLessThan(r.clock.t);
 
     // A later scan with a newly found old Meta posting and a fresh ordinary one.
@@ -122,7 +121,7 @@ describe.skipIf(!up)('held watchlist openings on the local store', () => {
     await manual(r);
     const last = r.feed.requests.filter((q) => q.source === 'simplify').at(-1)!;
     expect(last.etag).toBeUndefined();
-    expect((await published(r)).cards.map((c) => [c.company, c.watch])).toEqual([['Meta', ['meta']]]);
+    expect((await published(r)).cards.map((c) => [c.company, c.watch])).toEqual([['Meta', undefined]]);
   });
 
   it('keeps a listed watchlist role visible and hideable across its boundary without a scan, until the watchlist drops it', async () => {
@@ -203,7 +202,7 @@ describe.skipIf(!up)('held watchlist openings on the local store', () => {
     expect(stale.status).toBe(409);
     expect(await stale.json()).toEqual({ version: 5, watchlist: merged, blocklist: [] });
     expect(await r.deps.redis.hget(key(r, KEY.view), 'settingsDefaults')).toBe('2');
-    expect(await r.deps.redis.hget(key(r, KEY.hideCards), 'w')).toBe(watchMirror(merged));
+    expect(await r.deps.redis.hget(key(r, KEY.hideCards), 'w')).toBe(listMirror(merged));
 
     // The first read upgrades instead, and the old form still conflicts.
     await legacy();
@@ -217,14 +216,140 @@ describe.skipIf(!up)('held watchlist openings on the local store', () => {
     expect(saved.status).toBe(200);
     expect(await get()).toEqual({ version: 6, watchlist: kept, blocklist: [] });
     expect((await r.deps.view.read()).settings.watchlist).toEqual(kept);
-    expect(await r.deps.redis.hget(key(r, KEY.hideCards), 'w')).toBe(watchMirror(kept));
+    expect(await r.deps.redis.hget(key(r, KEY.hideCards), 'w')).toBe(listMirror(kept));
   });
 
-  it('uses the full default list for settings never saved', async () => {
+  it('conflicts a version-zero first PUT, then accepts an intentional removal from freshly read defaults', async () => {
     const r = rig(at(10, 17, 0));
+    const put = async (body: SettingsBody) => settingsRoute(await request(r, '/api/settings', 'PUT', body), r.deps);
+    const get = async () => (await (await settingsRoute(await request(r, '/api/settings', 'GET'), r.deps)).json()) as SettingsBody;
+    const stale = await put({ version: 0, watchlist: DEFAULT_WATCHLIST.slice(0, 12), blocklist: ['Other'] });
+    expect(stale.status).toBe(409);
+    const defaults = { version: 1, watchlist: DEFAULT_WATCHLIST, blocklist: [] };
+    expect(await stale.json()).toEqual(defaults);
+    const fresh = await get();
+    expect(fresh).toEqual(defaults);
+    const watchlist = fresh.watchlist.filter((c) => c !== 'Robinhood');
+    expect((await put({ ...fresh, watchlist })).status).toBe(200);
+    expect(await get()).toEqual({ ...defaults, version: 2, watchlist });
+  });
+
+  it('uses the stored version for scan, claim and Hide after reading unsaved settings', async () => {
+    const r = rig(at(10, 12, 0), { push: false });
+    const form = await settingsRoute(await request(r, '/api/settings', 'GET'), r.deps);
+    expect(await form.json()).toEqual({ version: 1, watchlist: DEFAULT_WATCHLIST, blocklist: [] });
+    const card = await nearBoundary(r);
+    r.clock.t = card.expiresAt;
+    attach(r);
+    expect(await dispatch(r.deps, DISPATCH_BUDGET_MS)).toMatchObject({ sent: 1, cancelled: 0 });
+    expect(await hideOid(r, card.oid)).toBe(200);
+    expect((await r.deps.view.read()).actions.map((a) => a.oid)).toEqual([card.oid]);
+    expect(await r.deps.redis.hget(key(r, KEY.view), 'settingsVersion')).toBeNull();
+    expect((await r.deps.scan.readStatus()).settingsVersion).toBeUndefined();
+  });
+
+  it.each([
+    { blocklist: ['Meta'], status: 409 },
+    { blocklist: [], status: 200 },
+  ])('refuses Hide on an older index with a missing mirror, then honors blocklist $blocklist at index 3', async ({ blocklist, status }) => {
+    const r = rig(at(10, 12, 0));
+    const s = await r.deps.view.getSettings();
+    expect((await r.deps.view.casSettings({ ...s, blocklist })).ok).toBe(true);
+    r.feed.set('simplify', [...filler(60, 's'), simplifyRow(1, { company_name: 'Meta' })]);
+    r.feed.set('vansh', filler(60, 'v'));
+    await manual(r);
+    const [card] = (await published(r)).cards;
+    const lookup = key(r, KEY.hideCards);
+    await r.deps.redis.hset(key(r, KEY.status), { hideIndex: '2' });
+    await r.deps.redis.hset(lookup, { [card!.oid.slice(0, 2)]: `\n${card!.oid} ${card!.expiresAt},simplify;meta` });
+    await r.deps.redis.hdel(lookup, 'b');
+    expect(await hideOid(r, card!.oid)).toBe(409);
+    expect(await manual(r)).toMatchObject({ outcome: 'done', changed: false });
+    expect((await r.deps.scan.readStatus()).hideIndex).toBe('3');
+    expect(await r.deps.redis.hget(lookup, 'b')).toBe(listMirror(blocklist));
+    expect(await hideOid(r, card!.oid)).toBe(status);
+  });
+
+  it('uses the store clock at claim when a removed company reaches its boundary', async () => {
+    const r = rig(at(10, 14, 0), { push: false });
+    const card = await nearBoundary(r);
+    await withoutMeta(r);
+    r.clock.t = card.expiresAt - 1;
+    const settle = r.deps.push.settle.bind(r.deps.push);
+    r.deps.push.settle = (...args) => {
+      r.clock.t = card.expiresAt;
+      return settle(...args);
+    };
+    attach(r);
+    expect(await dispatch(r.deps, DISPATCH_BUDGET_MS)).toMatchObject({ sent: 0, cancelled: 1 });
+    expect(Object.values((await r.deps.push.read()).outbox).map((e) => e.state)).toEqual(['expired']);
+  });
+
+  it('applies a block before Hide lookup and fences a block during Hide', async () => {
+    const r = rig(at(10, 14, 0));
+    r.feed.set('simplify', [...filler(60, 's'), simplifyRow(1, { company_name: 'Meta Labs', date_posted: posted(r, 5 * DAY) })]);
+    r.feed.set('vansh', filler(60, 'v'));
+    await manual(r);
+    const oid = (await read(r)).main[0]!.oid;
+    const write = r.deps.view.hide.bind(r.deps.view);
+    r.deps.view.hide = async (...args) => {
+      const s = await r.deps.view.getSettings();
+      expect((await r.deps.view.casSettings({ ...s, blocklist: ['Meta Inc'] })).ok).toBe(true);
+      return write(...args);
+    };
+    expect(await hideOid(r, oid)).toBe(409);
+    r.deps.view.hide = write;
+    expect((await read(r)).main).toEqual([]);
+    expect(await hideOid(r, oid)).toBe(409);
+    expect((await r.deps.view.read()).actions).toEqual([]);
+  });
+
+  it.each([false, true])('keeps a deciding company added between scans for listings, Hide and delivery (mixed group %s)', async (mixed) => {
+    const r = rig(at(10, 12, 0), { push: false });
+    await r.deps.push.subscribe('hash-a', device('device-a'), r.clock.t);
     r.feed.set('simplify', filler(60, 's'));
     r.feed.set('vansh', filler(60, 'v'));
     await manual(r);
-    expect(await r.deps.view.getSettings()).toEqual({ version: 0, watchlist: DEFAULT_WATCHLIST, blocklist: [] });
+    const direct = simplifyRow(1, { company_name: 'Acme', title: 'Backend Go Engineer Intern', date_posted: posted(r, EXPIRY_MS - 15 * MIN) });
+    const second = { ...direct, id: simplifyRow(2).id, company_name: 'Other Labs' };
+    r.feed.set('simplify', [...filler(60, 's'), direct, ...(mixed ? [second] : [])]);
+    await manual(r);
+    const [card] = (await published(r)).cards;
+    const watch = mixed && card!.company === 'Acme' ? 'Other' : 'Acme';
+    const s = await r.deps.view.getSettings();
+    expect((await r.deps.view.casSettings({ ...s, watchlist: [watch] })).ok).toBe(true);
+    expect((await read(r)).main[0]).toMatchObject({ oid: card!.oid, keep: true });
+    r.clock.t = card!.expiresAt;
+    expect((await read(r)).main[0]).toMatchObject({ oid: card!.oid, keep: true });
+    attach(r);
+    expect(await dispatch(r.deps, DISPATCH_BUDGET_MS)).toMatchObject({ sent: 1 });
+    expect(await hideOid(r, card!.oid)).toBe(200);
+  });
+
+  it('requests the compacted alias before expiry and publishes the direct card while its body is delayed', async () => {
+    const r = rig(at(10, 10, 0));
+    const direct = simplifyRow(1, { company_name: 'Acme', date_posted: posted(r, EXPIRY_MS - 30 * MIN) });
+    const alias = vanshRow(1, { company_name: 'Acme', date_posted: posted(r, 5 * DAY) });
+    const aliases = [...filler(60, 'v'), alias];
+    r.feed.set('simplify', [...filler(60, 's'), direct]);
+    r.feed.set('vansh', aliases);
+    await manual(r);
+    const [card] = (await published(r)).cards;
+    const s = await r.deps.view.getSettings();
+    expect((await r.deps.view.casSettings({ ...s, watchlist: ['Acme'] })).ok).toBe(true);
+    await manual(r);
+    expect(r.feed.requests.filter((q) => q.source === 'vansh').at(-1)?.etag).toBeTruthy();
+    r.feed.fail('vansh', 503);
+    await manual(r);
+    expect(r.clock.t).toBeLessThan(card!.expiresAt);
+    expect(r.feed.requests.filter((q) => q.source === 'vansh').at(-1)).toEqual({ source: 'vansh' });
+    r.clock.t = card!.expiresAt - 5 * MIN;
+    await manual(r);
+    expect(r.clock.t).toBe(card!.expiresAt);
+    expect((await published(r)).cards).toMatchObject([{ oid: card!.oid, applyUrl: direct.url, sources: ['simplify'] }]);
+    r.feed.set('vansh', aliases);
+    r.clock.t += DAY;
+    await manual(r);
+    expect((await published(r)).cards).toMatchObject([{ oid: card!.oid, applyUrl: direct.url, sources: ['simplify', 'vansh'] }]);
   });
 });

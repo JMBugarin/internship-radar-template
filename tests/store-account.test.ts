@@ -25,11 +25,11 @@ describe.skipIf(!up)('account store against the local store', () => {
   it('starts with the default watchlist and applies compare-and-set', async () => {
     const v = new ViewStore(localRedis(), testPrefix());
     const first = await v.getSettings();
-    expect(first).toEqual({ version: 0, watchlist: DEFAULT_WATCHLIST, blocklist: [] });
-    const w = await v.casSettings({ version: 0, watchlist: ['Stripe'], blocklist: ['Acme'] });
-    expect(w).toEqual({ ok: true, settings: { version: 1, watchlist: ['Stripe'], blocklist: ['Acme'] } });
+    expect(first).toEqual({ version: 1, watchlist: DEFAULT_WATCHLIST, blocklist: [] });
+    const w = await v.casSettings({ version: first.version, watchlist: ['Stripe'], blocklist: ['Acme'] });
+    expect(w).toEqual({ ok: true, settings: { version: 2, watchlist: ['Stripe'], blocklist: ['Acme'] } });
     const stale = await v.casSettings({ version: 0, watchlist: ['Other'], blocklist: [] });
-    expect(stale).toEqual({ ok: false, settings: { version: 1, watchlist: ['Stripe'], blocklist: ['Acme'] } });
+    expect(stale).toEqual({ ok: false, settings: { version: 2, watchlist: ['Stripe'], blocklist: ['Acme'] } });
   });
 
   it('throttles 5 attempts per IP and 30 in total', async () => {
