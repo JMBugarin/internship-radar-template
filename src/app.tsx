@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import type { BusinessResponse } from '../lib/biz/types.js';
 import type { Item, ListingsResponse, StatusResponse } from '../lib/api-types.js';
 import { compareScored } from '../lib/order.js';
 import { api, HttpError, setUnauthorizedHandler, Unauthorized } from './api.js';
 import { isBusy, StatusBar } from './components/StatusBar.js';
 import { type Filters, filtersToSearch, parseFilters } from './filters.js';
+import { BusinessPage } from './business.js';
 import { HiddenPage, ListPage, Login, SettingsPage } from './pages.js';
 import { when } from './format.js';
 import { navigate, onRoute, replaceSearch } from './router.js';
@@ -97,6 +99,7 @@ const NAV: [string, string][] = [
   ['/', 'Main'],
   ['/out-of-state', 'Out of State'],
   ['/hidden', 'Hidden'],
+  ['/business', 'Business'],
   ['/settings', 'Settings'],
 ];
 
@@ -112,9 +115,13 @@ function actionError(error: unknown, fallback: string): string {
   return fallback;
 }
 
-export function App() {
+export function App(props: { onGuest: (board?: BusinessResponse) => void }) {
   const [auth, setAuth] = useState<Auth>('unknown');
   const [path, setPath] = useState(location.pathname);
+  /** The business tab reads only the business board: no software listings, no status polls. */
+  const onBiz = path === '/business';
+  const authRef = useRef<Auth>('unknown');
+  authRef.current = auth;
   const [filters, setFilters] = useState<Filters>(() => parseFilters(location.search));
   const [data, setData] = useState<ListingsResponse>();
   const [moves, setMoves] = useState<ReadonlyMap<string, boolean>>(new Map());
@@ -137,8 +144,10 @@ export function App() {
   /** Request an immediate status poll through the ordinary owner. */
   const pollRef = useRef<(() => void) | undefined>(undefined);
 
+  const stale = useRef(false);
   const dropPrivate = useCallback(() => {
     genRef.current++;
+    stale.current = false;
     requestRef.current = undefined;
     dataRef.current = undefined;
     readHold.status = readHold.listings = 0;
@@ -200,6 +209,11 @@ export function App() {
 
   const reading = useRef<{ gen: number; promise: Promise<void> } | undefined>(undefined);
   const loadListings = useCallback(() => {
+    if (location.pathname === '/business') {
+      stale.current = true;
+      return Promise.resolve();
+    }
+    stale.current = false;
     const gen = genRef.current;
     if (reading.current?.gen === gen) return reading.current.promise;
     const promise = readListings(gen).finally(() => {
@@ -209,34 +223,41 @@ export function App() {
     return promise;
   }, [readListings]);
 
-  // Initial load decides whether a session exists.
+  // The first software read decides whether a session exists. On the business tab the board
+  // read decides instead: a 401 there signs out.
   useEffect(() => {
+    if (onBiz) {
+      if (authRef.current === 'unknown') setAuth('in');
+      return;
+    }
+    if ((dataRef.current && !stale.current) || authRef.current === 'out') return;
     const gen = genRef.current;
     loadListings().catch(() => {
       if (gen === genRef.current) setAuth('in');
     });
-  }, [loadListings]);
+  }, [onBiz, loadListings]);
 
   // The login succeeded, so the session exists even if the first read is refused.
   const signedIn = useCallback(() => {
     genRef.current++;
     setAuth('in');
+    if (location.pathname === '/business') return Promise.resolve();
     return loadListings().catch(() => undefined);
   }, [loadListings]);
 
   // With nothing loaded, retry a refused listings read when its hold ends.
   useEffect(() => {
-    if (listingsHeld === undefined || auth !== 'in') return;
+    if (listingsHeld === undefined || auth !== 'in' || onBiz) return;
     const id = setTimeout(() => {
       if (!dataRef.current) void loadListings().catch(() => undefined);
     }, Math.min(Math.max(0, listingsHeld - serverNow()) + 50, 2 ** 31 - 1));
     return () => clearTimeout(id);
-  }, [listingsHeld, auth, loadListings]);
+  }, [listingsHeld, auth, onBiz, loadListings]);
 
   // Status polling: 120 s while visible, 20 s for up to ten minutes while a request is active,
   // paused when hidden, and shared with other visible tabs on this device.
   useEffect(() => {
-    if (auth !== 'in') return;
+    if (auth !== 'in' || onBiz) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
     const intervalFor = (s: StatusResponse) => {
@@ -269,7 +290,7 @@ export function App() {
     let urgent = false;
     const tick = async () => {
       clearTimeout(timer);
-      if (stopped || document.hidden || polling) return;
+      if (stopped || document.hidden || polling || location.pathname === '/business') return;
       polling = true;
       const gen = genRef.current;
       // The receipt and busy indicator both expire after ten minutes.
@@ -358,7 +379,7 @@ export function App() {
       window.removeEventListener('pageshow', onFocus);
       window.removeEventListener('focus', onFocus);
     };
-  }, [auth, loadListings]);
+  }, [auth, onBiz, loadListings]);
 
   // Recheck at the earliest displayed expiry and at the next 24-hour New boundary.
   useEffect(() => {
@@ -476,9 +497,9 @@ export function App() {
   };
 
   if (auth === 'unknown') return <p class="loading">Loading…</p>;
-  if (auth === 'out') return <Login onDone={() => signedIn()} />;
+  if (auth === 'out') return <Login onDone={(role) => (role === 'guest' ? props.onGuest() : signedIn())} />;
 
-  const page = path === '/out-of-state' ? 'oos' : path === '/hidden' ? 'hidden' : path === '/settings' ? 'settings' : 'main';
+  const page = path === '/out-of-state' ? 'oos' : path === '/hidden' ? 'hidden' : path === '/settings' ? 'settings' : path === '/business' ? 'business' : 'main';
   return (
     <div class="app">
       <header class="top">
@@ -491,8 +512,10 @@ export function App() {
           ))}
         </nav>
       </header>
-      <StatusBar status={status} now={now} onRefresh={refresh} refreshError={refreshError} />
-      {!visibleData ? (
+      {page !== 'business' && <StatusBar status={status} now={now} onRefresh={refresh} refreshError={refreshError} />}
+      {page === 'business' ? (
+        <BusinessPage onUnauthorized={signedOut} onGuest={props.onGuest} />
+      ) : !visibleData ? (
         listingsHeld !== undefined && listingsHeld > now ? (
           <p class="banner banner-warn" role="status">Read limit reached. Listings load again {when(listingsHeld, now)} Pacific.</p>
         ) : (
@@ -515,9 +538,11 @@ export function App() {
           )}
         </div>
       )}
-      <footer class="foot">
-        Listings from SimplifyJobs and vanshb03 public lists. <a href="/sources.txt">Sources and licenses</a>
-      </footer>
+      {page !== 'business' && (
+        <footer class="foot">
+          Listings from SimplifyJobs and vanshb03 public lists. <a href="/sources.txt">Sources and licenses</a>
+        </footer>
+      )}
     </div>
   );
 }

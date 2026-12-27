@@ -1,3 +1,4 @@
+import type { BusinessResponse } from '../lib/biz/types.js';
 import type { HideResponse, ListingsResponse, RefreshResponse, SettingsBody, StatusResponse, UnhideResponse } from '../lib/api-types.js';
 
 export class Unauthorized extends Error {}
@@ -33,8 +34,18 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   return data as T;
 }
 
+/** The guest marker the server sets beside a guest session. Only picks the view; the server decides access. */
+export function guestCookie(): boolean {
+  return document.cookie.split(/;\s*/).includes('__Host-radar_role=guest');
+}
+
+export function clearGuestCookie(): void {
+  document.cookie = '__Host-radar_role=; Secure; SameSite=Lax; Path=/; Max-Age=0';
+}
+
 export const api = {
-  login: (passphrase: string) => call<{ ok: true }>('POST', '/api/login', { passphrase }),
+  login: (passphrase: string) => call<{ ok: true; role: 'owner' | 'guest' }>('POST', '/api/login', { passphrase }),
+  business: () => call<BusinessResponse>('GET', '/api/listings?board=business'),
   logout: () => call<{ ok: true }>('POST', '/api/logout', {}),
   logoutAll: () => call<{ ok: true }>('POST', '/api/logout-all', {}),
   listings: () => call<ListingsResponse>('GET', '/api/listings'),

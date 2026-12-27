@@ -14,8 +14,11 @@ import { hashPassphrase } from '../lib/auth.js';
 import { makeDeps, type Deps } from '../lib/deps.js';
 import { errors, json, readJsonWrite, storeError } from '../lib/http.js';
 import { login, logout, logoutAll, pushKey, pushSubscribe, pushUnsubscribe, sessionOf, settings } from '../lib/routes/account.js';
-import { hide, listings, refresh, scheduleTrigger, status, unhide } from '../lib/routes/radar.js';
+import { hide, refresh, scheduleTrigger, status, unhide } from '../lib/routes/radar.js';
 import { runScan } from '../lib/scan.js';
+import { runBizScan } from '../lib/biz/scan.js';
+import { listingsOrBusiness } from '../lib/routes/business.js';
+import { BIZ_FIXTURES } from './biz-fixtures.js';
 import type { SourceName } from '../lib/types.js';
 import { feedService, PROFILE_B64, type FeedRow } from '../tests/helpers/fixtures.js';
 import { seedRows } from './seed.js';
@@ -27,13 +30,14 @@ const PORT = Number(process.env.RADAR_LOCAL_PORT ?? 8443);
 const STORE_URL = process.env.RADAR_TEST_REDIS_URL ?? 'http://127.0.0.1:18079';
 const STORE_TOKEN = process.env.RADAR_TEST_REDIS_TOKEN ?? 'local-only-token';
 export const LOCAL_PASSPHRASE = 'local synthetic passphrase';
+export const LOCAL_GUEST_PASSPHRASE = 'local synthetic guest passphrase';
 
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
 if (!LOOPBACK.has(new URL(STORE_URL).hostname)) {
   console.error('The local runner only uses a loopback store.');
   process.exit(1);
 }
-for (const k of ['UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL', 'RADAR_PROFILE', 'RADAR_PASS_HASH', 'VAPID_PRIVATE_KEY']) {
+for (const k of ['UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL', 'RADAR_PROFILE', 'RADAR_PASS_HASH', 'RADAR_GUEST_PASS_HASH', 'VAPID_PRIVATE_KEY']) {
   if (process.env[k]) {
     console.error(`Refusing to start with ${k} set; the local runner uses synthetic data only.`);
     process.exit(1);
@@ -60,10 +64,14 @@ const prefix = `local:${randomBytes(4).toString('hex')}:`;
 
 const deps: Deps = makeDeps(
   new Redis({ url: STORE_URL, token: STORE_TOKEN, automaticDeserialization: false }),
-  { passHash: await hashPassphrase(LOCAL_PASSPHRASE), profileB64: PROFILE_B64, manualDailyCap: 8, testMode: true, vapidPublic: 'BLocalFixtureKeyNotForPush' },
+  { passHash: await hashPassphrase(LOCAL_PASSPHRASE), guestPassHash: await hashPassphrase(LOCAL_GUEST_PASSPHRASE), profileB64: PROFILE_B64, manualDailyCap: 8, testMode: true, vapidPublic: 'BLocalFixtureKeyNotForPush' },
   { prefix, clock: now },
 );
-deps.fetchImpl = feed.fetch;
+deps.fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  const body = BIZ_FIXTURES[url];
+  return body === undefined ? feed.fetch(input, init) : new Response(body, { status: 200, headers: { etag: `"${body.length}"` } });
+}) as typeof fetch;
 deps.sendPush = async (sub, payload) => {
   sent.push({ endpoint: sub.endpoint, payload, at: now() });
   return { status: 201 };
@@ -115,6 +123,12 @@ const fixture: Record<string, Handler> = {
     if (!t) return errors.badRequest('invalid-schedule');
     return json(await runScan(d, t, { sleep: async () => {} }));
   },
+  '/api/test/business-scan': async (req, d) => {
+    const w = await readJsonWrite(req);
+    if ('error' in w) return w.error;
+    if (!(await sessionOf(req, d))) return errors.unauthorized();
+    return json({ result: await runBizScan(d, Number(w.body.gen) || Date.now(), Date.now() + 60_000, { anySlot: true }) });
+  },
   '/api/test/sent': async (req, d) => {
     if (!(await sessionOf(req, d))) return errors.unauthorized();
     return json({ sent });
@@ -129,7 +143,7 @@ const routes: Record<string, Handler> = {
   '/api/push/key': pushKey,
   '/api/push/subscribe': pushSubscribe,
   '/api/push/unsubscribe': pushUnsubscribe,
-  '/api/listings': listings,
+  '/api/listings': listingsOrBusiness,
   '/api/status': status,
   '/api/refresh': refresh,
   '/api/hide': hide,

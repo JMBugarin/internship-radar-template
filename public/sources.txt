@@ -1,14 +1,38 @@
 Internship Radar: listing sources
 
-Listings come from two public job lists. The radar keeps only the factual fields it
-needs, shows them privately to its owner and links to employer application pages.
+The software lists come from two public job lists. The business board comes from the
+lists in section B. The radar keeps only the factual fields it needs, shows them only
+to signed-in people and links to application pages. It filters, merges and reformats
+the rows; it does not change their facts.
+
+A. Software internships
 
 1. SimplifyJobs, Summer2027-Internships
    https://github.com/SimplifyJobs/Summer2027-Internships
 
 2. vanshb03, Summer2027-Internships
    https://github.com/vanshb03/Summer2027-Internships
-   Used under the MIT License, reproduced below.
+   Used under the MIT License, reproduced at the end.
+
+B. Business internships
+
+3. COAWP, US-Business-Internships-2027 and US-Finance-Internships-2027
+   https://github.com/coawp-com/US-Business-Internships-2027
+   https://github.com/coawp-com/US-Finance-Internships-2027
+   Credit: COAWP (https://coawp.com). Licensed under Creative Commons Attribution 4.0
+   International: https://creativecommons.org/licenses/by/4.0/
+
+4. Headcount Labs, business-finance-internships
+   https://github.com/HeadcountLabs/business-finance-internships
+   Credit: Headcount Labs (https://headcountlabs.com). Contains information from the
+   Headcount Labs list, made available under the Open Database License (ODbL) 1.0:
+   https://opendatacommons.org/licenses/odbl/1-0/
+   Its own values are under the Database Contents License (DbCL) 1.0.
+
+5. Jobright, daily internship lists (Business Analyst, Accounting, Consultant,
+   Marketing, Sales, Management)
+   https://github.com/jobright-ai
+   Links on these rows open Jobright job pages.
 
 ----------------------------------------------------------------------------
 

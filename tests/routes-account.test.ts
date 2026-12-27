@@ -39,7 +39,9 @@ describe.skipIf(!up)('account routes (handler tests on the local store)', () => 
     expect(bad.status).toBe(401);
     const res = await login(req('POST', '/api/login', { passphrase: 'synthetic passphrase' }, { ip: '10.0.0.2' }), deps);
     expect(res.status).toBe(200);
-    expect(res.headers.get('set-cookie')).toMatch(/^__Host-radar_session=[A-Za-z0-9_-]{43}; HttpOnly; Secure; SameSite=Lax; Path=\/; Max-Age=15552000$/);
+    const [session, role] = res.headers.getSetCookie();
+    expect(session).toMatch(/^__Host-radar_session=[A-Za-z0-9_-]{43}; HttpOnly; Secure; SameSite=Lax; Path=\/; Max-Age=15552000$/);
+    expect(role).toBe('__Host-radar_role=; Secure; SameSite=Lax; Path=/; Max-Age=0');
     expect(res.headers.get('cache-control')).toBe('no-store, private');
     expect(res.headers.get('vary')).toBe('Cookie');
   });

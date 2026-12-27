@@ -42,6 +42,8 @@ npm run -s provision -- pass-hash .private/pass | npx vercel env add RADAR_PASS_
 rm .private/pass
 ```
 
+**Optional guest access.** To share only the Business board, repeat the three passphrase commands with a different passphrase and replace `RADAR_PASS_HASH` with `RADAR_GUEST_PASS_HASH`. Leave the guest variable unset to keep the site owner-only. Redeploy after changing either variable.
+
 **Phone alert keys.** Replace `you@example.com` with your email in the last line.
 
 ```sh

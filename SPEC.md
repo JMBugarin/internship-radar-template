@@ -1165,6 +1165,8 @@ gzip plus base64. Read status and published listings without the source snapshot
 | `view` | Current settings, hide actions and their versions. |
 | `push:subs`, `push:outbox` | Subscriptions, pending or attempted deliveries and their versions. Keep attempted delivery evidence needed to reconcile retained verified identities. Remove finished payloads and keep only registration IDs and outcome markers. |
 | `session:<sha256>`, `sessions`, `login:ip:<ip>`, `login:all` | Session tokens by hash, index and throttling. TTLs follow section 12. |
+| `guest-session:<sha256>`, `guest-sessions` | Guest session tokens and their index (section 16.5). |
+| `biz:meta`, `biz:rows`, `biz:board`, `allow:business` | Business board source state and generations, packed source rows, the published board and the read allowance (section 16). |
 
 ### 13.1 Size limits and recovery
 
@@ -1261,13 +1263,13 @@ a 2,401-opening publication that changed at every slot, the fixture charged 5,40
 A quota hold leaves the last publication readable and lets claimed work finish.
 
 Status reads are charged in commands, 3 for a poll without a request receipt and 6 for
-any poll that names one, against 5,200 per Pacific day. The latest receipt costs 3
+any poll that names one, against 4,600 per Pacific day. The latest receipt costs 3
 commands and an older one costs 6. The client stops naming a receipt on completion
 or after ten minutes. At 20-second timer intervals, eight full tracking windows
 use about 240 named polls, or 720 additional units versus ordinary polls. Focus,
 resumes and additional devices can increase this overhead within the daily allowance.
 
-Listings reads and hides each use a token bucket that allows a burst of 240. The bucket then refills at 90 listings reads or 40 hides per
+Listings reads and hides each use a token bucket that allows a burst of 240. The bucket then refills at 70 listings reads or 40 hides per
 day, so a heavy day of triage does not lock out listings. Check each allowance before
 reading the corresponding payload. Exhaustion returns `429` with the time the next read
 is allowed. An open client shares one in-flight listings read per session across sign-in, polls,
@@ -1282,13 +1284,26 @@ admitted poll is an idle poll at the largest status size.
 | --- | --- | ---: | ---: |
 | Scan work | 32 × 6,000 commands. 1,400 starts, each with up to two 1.2 MB reads and two 1 MB commits | 192,000 | 6,160,000,000 |
 | Scheduled admission requests | 32 × 116 calls of up to 30 KB. Commands are in scan work | | 111,360,000 |
-| Status | 32 × 5,200 commands. Up to 1,733 polls a day of 17 KB | 166,400 | 942,752,000 |
-| Listings | 240 + 31 × 90 = 3,030 reads. Up to 9 commands and 420 KB per read | 27,270 | 1,272,600,000 |
+| Status | 32 × 4,600 commands. Up to 1,533 polls a day of 17 KB | 147,200 | 833,952,000 |
+| Listings | 240 + 31 × 70 = 2,410 reads. Up to 9 commands and 420 KB per read | 21,690 | 1,012,200,000 |
 | Hide | 240 + 31 × 40 = 1,480 hides. Up to 17 commands and 6 KB per hide | 25,160 | 8,880,000 |
 | Dispatch starts and reads | 31 × 24. Up to 19 commands and 1.21 MB per run | 14,136 | 900,240,000 |
 | Delivery checks and subscription cleanup | 31 × 64. Up to 24 commands per check with a removal | 47,616 | 16,000,000 |
+| Business scan (section 16.4) | 7 × 32 = 224 slot attempts. Up to 17 commands, 252 KB for reads and 415 KB for publication per attempt | 3,808 | 149,408,000 |
+| Business reads (section 16.5) | 20 + 31 × 25 = 795 reads. Up to 6 commands and 165 KB per read | 4,770 | 131,175,000 |
 | Other traffic | Operating allowance for enqueue, Undo and Unhide, denied and rejected calls, account changes and transport overhead | 26,000 | 474,000,000 |
-| **Total** | | **498,582** | **9,885,832,000** |
+| **Total** | | **482,380** | **9,797,215,000** |
+
+The bound leaves 17,620 commands and 202,785,000 bytes of the free tier unallocated. The
+business rows were funded by lowering the status allowance from 5,200 and the listings
+refill from 90 a day.
+
+A Business attempt costs up to 7 commands to begin, 1 to read the rows and 9 to
+publish. This includes both scripts, two clock checks, two key type checks and
+batched writes to the two hashes. Each byte allowance includes the request and
+response bodies. With all nine metadata fields at 240 bytes each after JSON escaping,
+248 KB of packed rows and a 160 KB board, the local fixture used 251,220 bytes
+for begin and rows together and 412,310 bytes for publication.
 
 The complete Hide path measured under 5 KB for both an ordinary opening and a
 1,200-company requisition. The lookup returns only the boundary, up to two source
@@ -1374,3 +1389,114 @@ commands, bandwidth and request size with the acceptance evidence.
 - Enter the passphrase in a private prompt and keep only its scrypt hash. Generate
   VAPID keys locally and pipe them to Vercel without displaying them.
 - On the owner's iPhone, add the site to the Home Screen and verify Web Push.
+
+## 16. Business board
+
+The Business tab lists internships that guests can browse on the same site. It never changes the software radar's sources, filter,
+identity, publication or alerts. Section 13.2 accounts for the shared budget and the
+reduced status and listings allowances.
+
+### 16.1 Sources
+
+| ID | List | Format | License |
+| --- | --- | --- | --- |
+| `coawp-business`, `coawp-finance` | COAWP US Business and US Finance 2027 | `listings.json` | CC BY 4.0 |
+| `headcount` | Headcount Labs business-finance-internships | `data/jobs.csv` (RFC 4180) | ODbL 1.0 |
+| `jobright-*` | Jobright Business Analyst, Account, Consultant, Marketing, Sales, Management | README table | none stated |
+
+- COAWP and Headcount Labs link to employer pages. Jobright links to its own job pages,
+  which its robots.txt allows; the radar never fetches them.
+- Excluded: The Trackr (Terms of Use v2.0 section 11.3 forbids automated extraction),
+  BellAveGo (no apply links, no license, city-only locations) and likhie (stale since
+  July 2026).
+- Credit and licenses are in `public/sources.txt` and in the board's footer.
+
+### 16.2 Filter
+
+- Keep COAWP `internship` and `co_op` rows; the other lists are internship lists.
+- Drop technical roles (software, engineering, IT support, data science), graduate-only
+  roles (PhD, MBA, master's without a bachelor's option), law-school roles and new-grad
+  or full-time roles.
+- Drop a row only when every year it names is before 2027. Show 2027 and later terms.
+- Pair seasons and years within each clause in either order. Share a single year
+  across seasons when the text gives only one year.
+- Keep US and US-remote locations and show only those. Keep rows with no known location.
+  Resolve geography independently of a remote prefix. Explicit foreign locations
+  remain excluded. Headcount accepts Remote, true, yes and 1 as remote flags.
+- The title sets the family: finance, accounting, consulting, marketing, sales, HR,
+  analytics, operations, else the COAWP category, else general.
+
+### 16.3 Merge
+
+Sources merge in rank order (COAWP business, COAWP finance, Headcount Labs, then
+Jobright). Two rows join when they share a requisition key from the apply URL with the
+same company, or the same company, comparison title and a resolved location key. A row
+with no known location joins only by requisition key. Joins are transitive. The first
+live source gives the shown fields including remote status. Use the first available
+link, the earliest live posting date and the union of live terms and sources.
+
+Each Jobright contribution expires 30 days after its own posting date. Keep the
+members of multi-row groups with Jobright support inside the packed board. On read,
+remove expired members, regroup the survivors and recompute their displayed fields.
+This can split a group that lost its bridge. A Jobright-only opening disappears when
+its last supporting row expires. The board is sorted newest first and holds
+at most 2,000 openings and 160 KB packed; `total` counts openings before those bounds.
+
+### 16.4 Scan
+
+- Runs in the scheduled scan function after the software scan, only on the Pacific :00
+  slots at 08, 10, 12, 14, 16, 18 and 20, and only when this invocation's software scan
+  was admitted with a scheduled lease for the exact delivered slot. Duplicate deliveries,
+  manual recovery, quota holds and budget blocks skip it.
+- The slot time is the generation. Begin records one attempt per generation and
+  refuses a generation at or below the last attempt. Publication requires both the
+  latest attempt and the unchanged publication generation observed at begin. The
+  script checks the arguments, key types and store time before writing rows,
+  metadata and board together.
+- Allow 296 seconds from function entry. Start Business only with at least 15 seconds
+  left. Stop at the earlier of 45 seconds of Business work or 6 seconds before the
+  invocation deadline. Begin and publication enforce the same absolute cutoff with
+  Redis TIME. Abort pending I/O and terminate the separate parsing, compression and
+  merge worker at the cutoff. Each fetch has at most 12 seconds and 3 MB (COAWP),
+  1 MB (Headcount Labs) or 512 KB (Jobright).
+- Make one conditional GET per eligible source per attempt with the section 3 backoff
+  on `403` and `429`. Each metadata field including its outer JSON encoding fits in
+  240 bytes. Omit an oversized ETag in full and fetch unconditionally next time.
+  Failed sources retain the last good validator when it fits and retry unconditionally.
+  If all sources return `304`, remain in backoff or repeat an identical failure,
+  only the attempt marker changes. A new shrink count or backoff deadline is a change.
+- A failed fetch, a schema or header change, more than 2% malformed rows, or an empty
+  list where rows existed is a failure. A list under 40% of a previous count of at least
+  50 is a failure until it repeats three attempts in a row. A failed source keeps its
+  last rows and shows as unavailable. Validate required fields, supplied dates,
+  CSV quoting and table widths before filtering. A pipe inside a linked company
+  or title belongs to the label.
+- Jobright lists only seven days, so its rows stay until 30 days after their posting date.
+- Keys: `biz:meta` (per-source state, ETag and counts, plus the generations),
+  `biz:rows` (packed rows per source) and `biz:board`. Each source's rows have an exact
+  packed cap (COAWP business 80 KB, COAWP finance 50 KB, Headcount Labs 40 KB, each
+  Jobright list 13 KB, 248 KB in all). The newest rows that fit are kept and the rest are
+  reported as `capped`.
+
+### 16.5 Access
+
+- `RADAR_GUEST_PASS_HASH` holds a second scrypt hash. Sign-in checks the owner hash first.
+  A guest session lives under separate keys and is honored only while the hash is set.
+  Only an owner sign-in clears the failed-login counter for its address.
+- Every owner route keeps its owner-only session check, so a guest gets `401` everywhere
+  except `GET /api/listings?board=business`, which shares the listings function (12
+  function limit) and `POST /api/logout`.
+- A guest sign-in also sets `__Host-radar_role=guest`, readable by the page, so the page
+  opens the guest view without a request. It is not a credential. Sign-out, owner
+  sign-in and Sign out everywhere clear it. A guest tab reloads when another tab signs
+  out or the cookie is gone. If the marker is missing, a guest board response
+  restores the guest view and marker without another board read.
+- Guests see only the board and Sign out. "Sign out everywhere" by the owner ends owner
+  and guest sessions in one script that reads both indexes before deleting any
+  tokens. On failure the page reports an error and stays
+  signed in. Removing the hash cuts guests off at once.
+- The owner's Business tab loads no software listings and polls no status while open.
+  Delayed Hide, Undo and Settings responses defer any required listings read until
+  the owner returns to the software radar.
+- Board reads draw on their own allowance: a burst of 20, then 25 a day, shared by all
+  viewers (section 13.2).

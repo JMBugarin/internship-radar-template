@@ -1,5 +1,4 @@
-import { execFileSync } from 'node:child_process';
-import { stripTypeScriptTypes } from 'node:module';
+import writers from './fixtures/released-writers.json';
 import { describe, expect, it } from 'vitest';
 import { newSessionToken, SESSION_COOKIE, sessionId } from '../lib/auth.js';
 import { storeError } from '../lib/http.js';
@@ -9,20 +8,13 @@ import { pacificDay } from '../lib/time.js';
 import { at, rig } from './helpers/rig.js';
 import { localAvailable } from './helpers/redis.js';
 
-// Replay the released writers, including their key and argument conventions.
-async function releasedScripts(revision: '964612c' | 'bf31e85') {
-  const source = (name: string) => execFileSync('git', ['show', revision + ':lib/' + name + '.ts'], { encoding: 'utf8' });
-  const moduleUrl = (ts: string) => 'data:text/javascript;base64,' + Buffer.from(stripTypeScriptTypes(ts)).toString('base64');
-  const scripts = source('scan-scripts').replace('./lua.js', moduleUrl(source('lua'))).replace('./time.js', moduleUrl(source('time')));
-  return await import(/* @vite-ignore */ moduleUrl(scripts)) as { ADMIT: string; ENQUEUE: string };
-}
-
+// Frozen Lua exports from each released writer, independent of private Git history.
 describe.skipIf(!(await localAvailable()))('store upgrades', () => {
   it.each(['unmarked', 'format 2'])('recovers pre-upgrade starts from the %s writer', async (format) => {
     const r = rig(at(1, 9, 0));
     const redis = r.deps.redis;
     const keys = (...names: string[]) => names.map((x) => r.prefix + x);
-    const old = await releasedScripts('964612c');
+    const old = writers['964612c'];
     const { start, end } = pacificDay(r.clock.t);
     const enqueue = (script: string, id: string, format2 = false) => redis.eval(script,
       keys(KEY.status, KEY.req, KEY.reqs, KEY.starts, ...(format2 ? [KEY.manualStarts] : [])),
@@ -37,7 +29,7 @@ describe.skipIf(!(await localAvailable()))('store upgrades', () => {
     const indexed = [];
     if (format === 'format 2') {
       r.clock.t += 600000;
-      const marked = await releasedScripts('bf31e85');
+      const marked = writers['bf31e85'];
       expect(await enqueue(marked.ENQUEUE, 'next', true)).toContain('ok');
       expect(await admit('manual', 'indexed-manual', marked.ADMIT, true)).toContain('admitted');
       indexed.push('indexed-manual');

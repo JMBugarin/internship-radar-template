@@ -1,10 +1,10 @@
 /** Sign-in, sign-out, settings and push subscription routes (SPEC 10, 11.4, 12). */
 import { createHash } from 'node:crypto';
-import { clearSessionCookie, MAX_SESSIONS, newSessionToken, readSessionToken, SESSION_TTL_S, sessionCookie, sessionId, verifyPassphrase } from '../auth.js';
+import { clearRoleCookie, clearSessionCookie, MAX_SESSIONS, roleCookie, newSessionToken, readSessionToken, SESSION_TTL_S, sessionCookie, sessionId, verifyPassphrase } from '../auth.js';
 import type { Deps } from '../deps.js';
 import { clientIp, errors, json, readJsonWrite } from '../http.js';
 import { parseSubscription, validEndpoint } from '../push.js';
-import { parseSettingsBody } from '../store-account.js';
+import { parseSettingsBody, type SessionKind } from '../store-account.js';
 
 /** The session ID for a request with a live session, or undefined. */
 export async function sessionOf(req: Request, deps: Deps): Promise<string | undefined> {
@@ -12,6 +12,27 @@ export async function sessionOf(req: Request, deps: Deps): Promise<string | unde
   if (!token) return undefined;
   const id = sessionId(token);
   return (await deps.account.hasSession(id)) ? id : undefined;
+}
+
+/** The kind of live session a request carries. Owner wins if a cookie somehow names both. */
+export async function viewerOf(req: Request, deps: Deps): Promise<{ id: string; kind: SessionKind } | undefined> {
+  const token = readSessionToken(req.headers.get('cookie'));
+  if (!token) return undefined;
+  const id = sessionId(token);
+  if (await deps.account.hasSession(id)) return { id, kind: 'owner' };
+  if (deps.env.guestPassHash && (await deps.account.hasSession(id, 'guest'))) return { id, kind: 'guest' };
+  return undefined;
+}
+
+function withCookies(res: Response, ...cookies: string[]): Response {
+  for (const c of cookies) res.headers.append('Set-Cookie', c);
+  return res;
+}
+
+async function passKind(pass: string, env: Deps['env']): Promise<SessionKind | undefined> {
+  if (env.passHash && (await verifyPassphrase(pass, env.passHash))) return 'owner';
+  if (env.guestPassHash && (await verifyPassphrase(pass, env.guestPassHash))) return 'guest';
+  return undefined;
 }
 
 export async function login(req: Request, deps: Deps): Promise<Response> {
@@ -23,21 +44,22 @@ export async function login(req: Request, deps: Deps): Promise<Response> {
   const ip = clientIp(req);
   // Count before hashing so a flood never reaches scrypt (SPEC 12).
   if (!(await deps.account.countLogin(ip))) return json({ error: 'throttled' }, 429);
-  if (!deps.env.passHash || !(await verifyPassphrase(pass, deps.env.passHash))) return json({ error: 'invalid' }, 401);
-  await deps.account.clearLoginIp(ip);
+  const kind = await passKind(pass, deps.env);
+  if (!kind) return json({ error: 'invalid' }, 401);
+  if (kind === 'owner') await deps.account.clearLoginIp(ip);
   const token = newSessionToken();
-  await deps.account.createSession(sessionId(token), deps.now(), SESSION_TTL_S, MAX_SESSIONS);
-  return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie(token) });
+  await deps.account.createSession(sessionId(token), deps.now(), SESSION_TTL_S, MAX_SESSIONS, kind);
+  return withCookies(json({ ok: true, role: kind }), sessionCookie(token), roleCookie(kind));
 }
 
 export async function logout(req: Request, deps: Deps): Promise<Response> {
   if (req.method !== 'POST') return errors.method();
   const w = await readJsonWrite(req);
   if ('error' in w) return w.error;
-  const id = await sessionOf(req, deps);
-  if (!id) return errors.unauthorized();
-  await deps.account.deleteSession(id);
-  return json({ ok: true }, 200, { 'Set-Cookie': clearSessionCookie() });
+  const viewer = await viewerOf(req, deps);
+  if (!viewer) return errors.unauthorized();
+  await deps.account.deleteSession(viewer.id, viewer.kind);
+  return withCookies(json({ ok: true }), clearSessionCookie(), clearRoleCookie());
 }
 
 export async function logoutAll(req: Request, deps: Deps): Promise<Response> {
@@ -45,8 +67,8 @@ export async function logoutAll(req: Request, deps: Deps): Promise<Response> {
   const w = await readJsonWrite(req);
   if ('error' in w) return w.error;
   if (!(await sessionOf(req, deps))) return errors.unauthorized();
-  await deps.account.deleteAllSessions();
-  return json({ ok: true }, 200, { 'Set-Cookie': clearSessionCookie() });
+  await deps.account.deleteAllSessions(['owner', 'guest']);
+  return withCookies(json({ ok: true }), clearSessionCookie(), clearRoleCookie());
 }
 
 export async function settings(req: Request, deps: Deps): Promise<Response> {
