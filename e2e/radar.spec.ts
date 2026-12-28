@@ -83,12 +83,17 @@ test('hides with Undo, and unhides from Hidden', async ({ page, browserName }, i
   await expect(card(page, target)).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(card(page, target)).toHaveCount(1);
+  // The card moves before the server answers, so wait for the answer before each page load.
+  const hidden = page.waitForResponse('**/api/hide');
   await card(page, target).getByRole('button', { name: /^Hide/ }).click();
   await expect(card(page, target)).toHaveCount(0);
+  await hidden;
   await page.goto('/hidden');
   await expect(card(page, target)).toHaveCount(1);
+  const restored = page.waitForResponse('**/api/unhide');
   await card(page, target).getByRole('button', { name: 'Unhide' }).click();
   await expect(card(page, target)).toHaveCount(0);
+  await restored;
   await page.goto('/');
   await expect(card(page, target)).toHaveCount(1);
   void browserName;
