@@ -1,4 +1,5 @@
 /** Account-side storage: sessions and login throttling (SPEC 12, 13). */
+import { randomUUID } from 'node:crypto';
 import type { Redis } from '@upstash/redis';
 import { WRITE_CHECKS } from './lua.js';
 import type { SettingsRecord } from './store-view.js';
@@ -9,26 +10,16 @@ export const LOGIN_IP_WINDOW_MS = 15 * 60_000;
 export const LOGIN_ALL_LIMIT = 30;
 export const LOGIN_ALL_WINDOW_MS = 60 * 60_000;
 
-const LOGIN_COUNT = `${WRITE_CHECKS}
-if #KEYS ~= 2 or #ARGV ~= 4 or not natural(ARGV[1]) or natural(ARGV[1]) == 0 or not natural(ARGV[2]) or natural(ARGV[2]) == 0
-  or not natural(ARGV[3]) or not natural(ARGV[4]) then return 0 end
-local ipNext = natural(redis.call('GET', KEYS[1]) or '0')
-local allNext = natural(redis.call('GET', KEYS[2]) or '0')
-if not ipNext or not allNext or ipNext >= 9007199254740991 or allNext >= 9007199254740991 then return 0 end
-local ip, all = ipNext + 1, allNext + 1
-if ip == 1 then redis.call('SET', KEYS[1], ip, 'PX', ARGV[1])
-else redis.call('SET', KEYS[1], ip, 'KEEPTTL') end
-if all == 1 then redis.call('SET', KEYS[2], all, 'PX', ARGV[2])
-else redis.call('SET', KEYS[2], all, 'KEEPTTL') end
-if ip > tonumber(ARGV[3]) or all > tonumber(ARGV[4]) then return 0 end
-return 1
-`;
-
-// KEYS = the two counters above. A window that already ended stays empty.
-const LOGIN_UNCOUNT = `${WRITE_CHECKS}
-for _, key in ipairs(KEYS) do
-  local n = natural(redis.call('GET', key) or '0')
-  if n and n > 0 then redis.call('SET', key, n - 1, 'KEEPTTL') end
+// KEYS = the counted attempts of the address and of all addresses. ARGV: attempt, windows, limits.
+const LOGIN_COUNT = `
+local n = {}
+for i, key in ipairs(KEYS) do
+  n[i] = redis.call('HLEN', key)
+  if n[i] >= tonumber(ARGV[i + 3]) then return 0 end
+end
+for i, key in ipairs(KEYS) do
+  redis.call('HSET', key, ARGV[1], '1')
+  if n[i] == 0 then redis.call('PEXPIRE', key, ARGV[i + 1]) end
 end
 return 1
 `;
@@ -114,14 +105,19 @@ export class AccountStore {
     return this.prefix + name;
   }
 
-  /** Count a login attempt before hashing. False means throttled. */
-  async countLogin(ip: string): Promise<boolean> {
-    const ok = await this.r.eval<[string, string, string, string], number>(
+  private loginKeys(ip: string): [string, string] {
+    return [this.k(`attempts:ip:${ip}`), this.k('attempts:all')];
+  }
+
+  /** Count a login attempt before hashing. Returns its ID, or undefined when throttled. */
+  async countLogin(ip: string): Promise<string | undefined> {
+    const attempt = randomUUID();
+    const ok = await this.r.eval<string[], number>(
       LOGIN_COUNT,
-      [this.k(`login:ip:${ip}`), this.k('login:all')],
-      [String(LOGIN_IP_WINDOW_MS), String(LOGIN_ALL_WINDOW_MS), String(LOGIN_IP_LIMIT), String(LOGIN_ALL_LIMIT)],
+      this.loginKeys(ip),
+      [attempt, String(LOGIN_IP_WINDOW_MS), String(LOGIN_ALL_WINDOW_MS), String(LOGIN_IP_LIMIT), String(LOGIN_ALL_LIMIT)],
     );
-    return ok === 1;
+    return ok === 1 ? attempt : undefined;
   }
 
   /** Permit a burst of interactive work, then refill one read per interval. */
@@ -151,12 +147,14 @@ return 0
   }
 
   async clearLoginIp(ip: string): Promise<void> {
-    await this.r.del(this.k(`login:ip:${ip}`));
+    await this.r.del(this.loginKeys(ip)[0]);
   }
 
-  /** Take back one counted attempt. The others stay, so wrong passphrases still reach the limits. */
-  async uncountLogin(ip: string): Promise<void> {
-    await this.r.eval(LOGIN_UNCOUNT, [this.k(`login:ip:${ip}`), this.k('login:all')], []);
+  /** Take back one counted attempt. A window that began after it does not hold it, so it stays as it is. */
+  async uncountLogin(ip: string, attempt: string): Promise<void> {
+    const p = this.r.pipeline();
+    for (const key of this.loginKeys(ip)) p.hdel(key, attempt);
+    await p.exec();
   }
 
   async createSession(id: string, nowMs: number, ttlS: number, max: number, kind: SessionKind = 'owner'): Promise<void> {

@@ -80,6 +80,24 @@ describe.skipIf(!up)('business board access (local store)', () => {
     for (const pass of ['wrong', GUEST, OWNER]) expect(await attempt(pass)).toBe(429);
   });
 
+  it('a slow guest sign-in leaves the wrong ones of the next window counted', async () => {
+    const prefix = testPrefix();
+    const d = makeDeps(localRedis(), deps.env, { prefix });
+    const ip = '10.79.0.1';
+    const attempt = async (passphrase: string) => (await login(req('POST', '/api/login', { passphrase }, undefined, ip), d)).status;
+    const takeBack = d.account.uncountLogin.bind(d.account);
+    d.account.uncountLogin = async (...args) => {
+      const key = (await d.redis.keys(`${prefix}*`)).find((k) => k.endsWith(`:${ip}`))!;
+      await d.redis.pexpire(key, 1);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(await attempt('wrong')).toBe(401);
+      await takeBack(...args);
+    };
+    expect(await attempt(GUEST)).toBe(200);
+    for (let i = 0; i < 4; i++) expect(await attempt('wrong')).toBe(401);
+    expect(await attempt('wrong')).toBe(429);
+  });
+
   it('lets the owner sign in after 30 good guest sign-ins in an hour', async () => {
     const d = makeDeps(localRedis(), deps.env, { prefix: testPrefix() });
     const attempt = async (passphrase: string, ip: string) => (await login(req('POST', '/api/login', { passphrase }, undefined, ip), d)).status;

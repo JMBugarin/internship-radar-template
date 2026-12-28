@@ -95,10 +95,10 @@ const fixture: Record<string, Handler> = {
     if (typeof w.body.holdMs === 'number') hold.ms = w.body.holdMs;
     // Login throttles expire in real time, so a new suite on the fixture clock clears them.
     if (w.body.resetLogins === true) {
-      const keys = [`${prefix}login:all`];
+      const keys = [`${prefix}attempts:all`];
       let cursor = '0';
       do {
-        const [next, found] = await d.redis.scan(cursor, { match: `${prefix}login:ip:*`, count: 100 });
+        const [next, found] = await d.redis.scan(cursor, { match: `${prefix}attempts:ip:*`, count: 100 });
         cursor = String(next);
         keys.push(...found);
       } while (cursor !== '0');

@@ -1076,12 +1076,15 @@ private scheduled function. The static shell and assets contain no personal data
 - `POST /api/login {passphrase}` needs a same-origin JSON request.
 - Before any hashing, one atomic script counts the attempt per client IP (from Vercel's
   `x-real-ip`) and globally. At most 5 attempts per IP per 15 minutes and 30 per hour in total
-  are allowed; beyond that the response is `429`.
+  are allowed; beyond that the response is `429`. A refused attempt does not count.
+- Each counter is a hash with one field per attempt. Its window starts with the first field and
+  ends when the key expires.
 - The passphrase is verified with scrypt (`N=2^15, r=8, p=1, maxmem=64 MiB`, 16-byte salt,
   32-byte key). The stored format is `scrypt$15$8$1$<salt b64url>$<key b64url>`. Verification
   uses `timingSafeEqual`.
-- A good owner sign-in clears the IP counter. A good guest sign-in takes back its own attempt
-  from both counters and no other attempt.
+- A good owner sign-in clears the IP counter. A good guest sign-in removes its own field from
+  both counters and changes no other attempt. If the window has ended, that field is gone, so
+  a late removal does not change the next window.
 
 **Sessions.**
 - Each session is a random 32-byte token. The cookie is `__Host-radar_session`, with
@@ -1168,7 +1171,7 @@ gzip plus base64. Read status and published listings without the source snapshot
 | `coordination` | Store format marker, lease, request and slot ledger, recent run and execution receipts, cooldown, daily counters and the rolling admission budget: all starts in `coord:starts` and manual starts in `coord:manual-starts`. Bound by the retention and rate limits in section 8. |
 | `view` | Current settings, hide actions and their versions. |
 | `push:subs`, `push:outbox` | Subscriptions, pending or attempted deliveries and their versions. Keep attempted delivery evidence needed to reconcile retained verified identities. Remove finished payloads and keep only registration IDs and outcome markers. |
-| `session:<sha256>`, `sessions`, `login:ip:<ip>`, `login:all` | Session tokens by hash, index and throttling. TTLs follow section 12. |
+| `session:<sha256>`, `sessions`, `attempts:ip:<ip>`, `attempts:all` | Session tokens by hash, index and throttling. TTLs follow section 12. |
 | `guest-session:<sha256>`, `guest-sessions` | Guest session tokens and their index (section 16.5). |
 | `biz:meta`, `biz:rows`, `biz:board`, `allow:business` | Business board source state and generations, packed source rows, the published board and the read allowance (section 16). |
 
