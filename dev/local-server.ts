@@ -18,7 +18,7 @@ import { hide, refresh, scheduleTrigger, status, unhide } from '../lib/routes/ra
 import { runScan } from '../lib/scan.js';
 import { runBizScan } from '../lib/biz/scan.js';
 import { listingsOrBusiness } from '../lib/routes/business.js';
-import { BIZ_FIXTURES } from './biz-fixtures.js';
+import { bizFixtures } from './biz-fixtures.js';
 import type { SourceName } from '../lib/types.js';
 import { feedService, PROFILE_B64, type FeedRow } from '../tests/helpers/fixtures.js';
 import { seedRows } from './seed.js';
@@ -77,7 +77,7 @@ const deps: Deps = makeDeps(
 );
 deps.fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-  const body = BIZ_FIXTURES[url];
+  const body = bizFixtures(now())[url];
   return body === undefined ? feed.fetch(input, init) : new Response(body, { status: 200, headers: { etag: `"${body.length}"` } });
 }) as typeof fetch;
 deps.sendPush = async (sub, payload) => {

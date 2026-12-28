@@ -51,3 +51,13 @@ export const BIZ_FIXTURES: Record<string, string> = {
   [url('jobright-sales')]: jobrightReadme([]),
   [url('jobright-management')]: jobrightReadme([]),
 };
+
+const DAY = 86_400_000;
+
+/** The same feeds with their posting dates moved from December 18, 2026 to the UTC day of `now`. */
+export function bizFixtures(now: number): Record<string, string> {
+  const moved = (day: string) => new Date(now - (now % DAY) + (Number(day) - 18) * DAY);
+  return Object.fromEntries(Object.entries(BIZ_FIXTURES).map(([feed, body]) => [feed, body
+    .replace(/2026-12-(\d\d)/g, (_, day) => moved(day).toISOString().slice(0, 10))
+    .replace(/Dec (\d+)/g, (_, day) => moved(day).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }))]));
+}

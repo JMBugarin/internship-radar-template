@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { buildItems, JOBRIGHT_KEEP_MS, liveItems } from '../lib/biz/board.js';
-import type { BizRow } from '../lib/biz/types.js';
+import { BIZ_SOURCES, type BizRow } from '../lib/biz/types.js';
 import { bizTerms, classifyBizRole } from '../lib/biz/classify.js';
 import { cleanUrl, FormatError, isoDay, monthDay, parseCoawp, parseCsv, parseHeadcount, parseJobright } from '../lib/biz/parse.js';
 import { pacificDate, pacificToUtc } from '../lib/time.js';
-import { COAWP_BUSINESS, COAWP_FINANCE, HEADCOUNT, JOBRIGHT_BA, jobrightReadme } from '../dev/biz-fixtures.js';
+import { bizFixtures, COAWP_BUSINESS, COAWP_FINANCE, HEADCOUNT, JOBRIGHT_BA, jobrightReadme } from '../dev/biz-fixtures.js';
 
 const NOW = pacificToUtc(2026, 12, 18, 9, 0);
 
@@ -214,6 +214,25 @@ describe('source parsers', () => {
     expect(monthDay('Jul 4', NOW)).toBeUndefined();
     expect(pacificDate(monthDay('Dec 30', pacificToUtc(2027, 1, 2, 9, 0))!)).toBe('2026-12-30');
     expect(monthDay('Someday', NOW)).toBeUndefined();
+  });
+});
+
+describe('local runner feeds', () => {
+  it.each([
+    [2026, 12, 28, 23, 20], [2027, 1, 1, 0, 5], [2027, 3, 14, 16, 30], [2028, 2, 29, 11, 0],
+  ])('give the same recent openings on %i-%i-%i', (year, month, day, hour, minute) => {
+    const now = pacificToUtc(year, month, day, hour, minute);
+    const feeds = bizFixtures(now);
+    const rows = Object.fromEntries(BIZ_SOURCES.map(({ id, url, format }) => {
+      const body = feeds[url]!;
+      return [id, format === 'coawp' ? parseCoawp(body) : format === 'headcount' ? parseHeadcount(body) : parseJobright(body, now)];
+    }));
+    const items = liveItems(buildItems(rows).items, now);
+    expect(items).toHaveLength(6);
+    for (const { postedAt } of items) {
+      expect(now - postedAt!).toBeGreaterThan(0);
+      expect(now - postedAt!).toBeLessThan(10 * 86_400_000);
+    }
   });
 });
 
