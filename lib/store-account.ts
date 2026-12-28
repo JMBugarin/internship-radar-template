@@ -1,4 +1,5 @@
 /** Account-side storage: sessions and login throttling (SPEC 12, 13). */
+import { randomUUID } from 'node:crypto';
 import type { Redis } from '@upstash/redis';
 import { WRITE_CHECKS } from './lua.js';
 import type { SettingsRecord } from './store-view.js';
@@ -9,22 +10,21 @@ export const LOGIN_IP_WINDOW_MS = 15 * 60_000;
 export const LOGIN_ALL_LIMIT = 30;
 export const LOGIN_ALL_WINDOW_MS = 60 * 60_000;
 
-const LOGIN_COUNT = `${WRITE_CHECKS}
-if #KEYS ~= 2 or #ARGV ~= 4 or not natural(ARGV[1]) or natural(ARGV[1]) == 0 or not natural(ARGV[2]) or natural(ARGV[2]) == 0
-  or not natural(ARGV[3]) or not natural(ARGV[4]) then return 0 end
-local ipNext = natural(redis.call('GET', KEYS[1]) or '0')
-local allNext = natural(redis.call('GET', KEYS[2]) or '0')
-if not ipNext or not allNext or ipNext >= 9007199254740991 or allNext >= 9007199254740991 then return 0 end
-local ip, all = ipNext + 1, allNext + 1
-if ip == 1 then redis.call('SET', KEYS[1], ip, 'PX', ARGV[1])
-else redis.call('SET', KEYS[1], ip, 'KEEPTTL') end
-if all == 1 then redis.call('SET', KEYS[2], all, 'PX', ARGV[2])
-else redis.call('SET', KEYS[2], all, 'KEEPTTL') end
-if ip > tonumber(ARGV[3]) or all > tonumber(ARGV[4]) then return 0 end
+// KEYS = the counted attempts of the address and of all addresses. ARGV: attempt, windows, limits.
+const LOGIN_COUNT = `
+local n = {}
+for i, key in ipairs(KEYS) do
+  n[i] = redis.call('HLEN', key)
+  if n[i] >= tonumber(ARGV[i + 3]) then return 0 end
+end
+for i, key in ipairs(KEYS) do
+  redis.call('HSET', key, ARGV[1], '1')
+  if n[i] == 0 then redis.call('PEXPIRE', key, ARGV[i + 1]) end
+end
 return 1
 `;
 
-// KEYS[1] = sessions hash. ARGV: prefix, id, nowSec, ttlSec, max.
+// KEYS[1] = sessions hash. ARGV: session key prefix, id, nowSec, ttlSec, max.
 const SESSION_CREATE = `${WRITE_CHECKS}
 if #KEYS ~= 1 or #ARGV ~= 5 then return 0 end
 local prefix, id, now, ttl, max = ARGV[1], ARGV[2], tonumber(ARGV[3]), tonumber(ARGV[4]), tonumber(ARGV[5])
@@ -47,20 +47,25 @@ for i = 1, excess do
 end
 for _, old in ipairs(drop) do
   redis.call('HDEL', KEYS[1], old)
-  redis.call('DEL', prefix .. 'session:' .. old)
+  redis.call('DEL', prefix .. old)
 end
-redis.call('SET', prefix .. 'session:' .. id, now, 'EX', ttl)
+redis.call('SET', prefix .. id, now, 'EX', ttl)
 redis.call('HSET', KEYS[1], id, now + ttl)
 return 1
 `;
 
-// KEYS[1] = sessions hash. ARGV: prefix.
+// KEYS[i] = a sessions hash, ARGV[i] = its session key prefix. All kinds go in one script.
 const SESSION_DELETE_ALL = `
-if #KEYS ~= 1 or #ARGV ~= 1 then return 0 end
-local ids = redis.call('HKEYS', KEYS[1])
-for _, id in ipairs(ids) do redis.call('DEL', ARGV[1] .. 'session:' .. id) end
-redis.call('DEL', KEYS[1])
-return #ids
+if #KEYS < 1 or #KEYS ~= #ARGV then return 0 end
+local indexes = {}
+for i = 1, #KEYS do indexes[i] = redis.call('HKEYS', KEYS[i]) end
+local n = 0
+for i, ids in ipairs(indexes) do
+  for _, id in ipairs(ids) do redis.call('DEL', ARGV[i] .. id) end
+  redis.call('DEL', KEYS[i])
+  n = n + #ids
+end
+return n
 `;
 
 function cleanList(xs: unknown): string[] | undefined {
@@ -83,6 +88,13 @@ export function parseSettingsBody(b: Record<string, unknown>): SettingsRecord | 
   return { version: b.version, watchlist, blocklist };
 }
 
+/** Owner sessions reach every route. Guest sessions reach only the business board. */
+export type SessionKind = 'owner' | 'guest';
+const SESSION_KEYS: Record<SessionKind, { one: string; all: string }> = {
+  owner: { one: 'session:', all: 'sessions' },
+  guest: { one: 'guest-session:', all: 'guest-sessions' },
+};
+
 export class AccountStore {
   constructor(
     private readonly r: Redis,
@@ -93,18 +105,23 @@ export class AccountStore {
     return this.prefix + name;
   }
 
-  /** Count a login attempt before hashing. False means throttled. */
-  async countLogin(ip: string): Promise<boolean> {
-    const ok = await this.r.eval<[string, string, string, string], number>(
+  private loginKeys(ip: string): [string, string] {
+    return [this.k(`attempts:ip:${ip}`), this.k('attempts:all')];
+  }
+
+  /** Count a login attempt before hashing. Returns its ID, or undefined when throttled. */
+  async countLogin(ip: string): Promise<string | undefined> {
+    const attempt = randomUUID();
+    const ok = await this.r.eval<string[], number>(
       LOGIN_COUNT,
-      [this.k(`login:ip:${ip}`), this.k('login:all')],
-      [String(LOGIN_IP_WINDOW_MS), String(LOGIN_ALL_WINDOW_MS), String(LOGIN_IP_LIMIT), String(LOGIN_ALL_LIMIT)],
+      this.loginKeys(ip),
+      [attempt, String(LOGIN_IP_WINDOW_MS), String(LOGIN_ALL_WINDOW_MS), String(LOGIN_IP_LIMIT), String(LOGIN_ALL_LIMIT)],
     );
-    return ok === 1;
+    return ok === 1 ? attempt : undefined;
   }
 
   /** Permit a burst of interactive work, then refill one read per interval. */
-  async reserveRead(kind: 'listings' | 'hide', now: number, burst: number, perDay: number): Promise<number> {
+  async reserveRead(kind: 'listings' | 'hide' | 'business', now: number, burst: number, perDay: number): Promise<number> {
     const interval = Math.ceil(86_400_000 / perDay);
     return this.r.eval(`
 local now, interval, burst = tonumber(ARGV[1]), tonumber(ARGV[2]), tonumber(ARGV[3])
@@ -130,29 +147,42 @@ return 0
   }
 
   async clearLoginIp(ip: string): Promise<void> {
-    await this.r.del(this.k(`login:ip:${ip}`));
+    await this.r.del(this.loginKeys(ip)[0]);
   }
 
-  async createSession(id: string, nowMs: number, ttlS: number, max: number): Promise<void> {
-    await this.r.eval(SESSION_CREATE, [this.k('sessions')], [this.prefix, id, String(Math.floor(nowMs / 1000)), String(ttlS), String(max)]);
-  }
-
-  async hasSession(id: string): Promise<boolean> {
-    return (await this.r.exists(this.k(`session:${id}`))) === 1;
-  }
-
-  async deleteSession(id: string): Promise<void> {
+  /** Take back one counted attempt. A window that began after it does not hold it, so it stays as it is. */
+  async uncountLogin(ip: string, attempt: string): Promise<void> {
     const p = this.r.pipeline();
-    p.del(this.k(`session:${id}`));
-    p.hdel(this.k('sessions'), id);
+    for (const key of this.loginKeys(ip)) p.hdel(key, attempt);
     await p.exec();
   }
 
-  async deleteAllSessions(): Promise<number> {
-    return this.r.eval<[string], number>(SESSION_DELETE_ALL, [this.k('sessions')], [this.prefix]);
+  async createSession(id: string, nowMs: number, ttlS: number, max: number, kind: SessionKind = 'owner'): Promise<void> {
+    const k = SESSION_KEYS[kind];
+    await this.r.eval(SESSION_CREATE, [this.k(k.all)], [this.k(k.one), id, String(Math.floor(nowMs / 1000)), String(ttlS), String(max)]);
   }
 
-  async sessionCount(): Promise<number> {
-    return this.r.hlen(this.k('sessions'));
+  async hasSession(id: string, kind: SessionKind = 'owner'): Promise<boolean> {
+    return (await this.r.exists(this.k(SESSION_KEYS[kind].one + id))) === 1;
+  }
+
+  async deleteSession(id: string, kind: SessionKind = 'owner'): Promise<void> {
+    const k = SESSION_KEYS[kind];
+    const p = this.r.pipeline();
+    p.del(this.k(k.one + id));
+    p.hdel(this.k(k.all), id);
+    await p.exec();
+  }
+
+  async deleteAllSessions(kinds: readonly SessionKind[] = ['owner']): Promise<number> {
+    return this.r.eval<string[], number>(
+      SESSION_DELETE_ALL,
+      kinds.map((k) => this.k(SESSION_KEYS[k].all)),
+      kinds.map((k) => this.k(SESSION_KEYS[k].one)),
+    );
+  }
+
+  async sessionCount(kind: SessionKind = 'owner'): Promise<number> {
+    return this.r.hlen(this.k(SESSION_KEYS[kind].all));
   }
 }

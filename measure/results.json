@@ -368,17 +368,18 @@
     }
   },
   "login": {
-    "commands": 10,
-    "productionCommands": 10,
-    "requestBytes": 3068,
+    "commands": 11,
+    "productionCommands": 11,
+    "requestBytes": 2077,
     "responseBytes": 42,
     "by": {
-      "hset": 1,
-      "del": 1,
       "eval": 2,
       "hgetall": 1,
-      "set": 3,
-      "get": 2
+      "del": 1,
+      "hset": 3,
+      "set": 1,
+      "pexpire": 1,
+      "hlen": 2
     }
   }
 }

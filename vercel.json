@@ -17,11 +17,12 @@
   "functions": {
     "api/scheduled-scan.ts": {
       "maxDuration": 300,
+      "includeFiles": "lib/biz/worker.mjs",
       "experimentalTriggers": [{ "type": "schedule/v1beta" }]
     },
     "api/**/*.ts": { "maxDuration": 300 }
   },
-  "rewrites": [{ "source": "/(out-of-state|hidden|settings)", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/(out-of-state|hidden|settings|business)", "destination": "/index.html" }],
   "headers": [
     {
       "source": "/(.*)",

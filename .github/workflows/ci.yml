@@ -1,0 +1,28 @@
+name: Template checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Start the isolated test store
+        run: |
+          docker compose -f dev/compose.yaml up -d
+          curl --retry 20 --retry-all-errors --retry-delay 1 -fsS \
+            -H 'Authorization: Bearer local-only-token' -H 'Content-Type: application/json' \
+            -d '["PING"]' http://127.0.0.1:18079 | grep -q PONG
+      - run: npm test -- --maxWorkers=2
+      - run: npx playwright install --with-deps webkit
+      - run: npm run e2e
+      - if: always()
+        run: docker compose -f dev/compose.yaml down

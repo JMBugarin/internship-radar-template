@@ -17,9 +17,9 @@ import { SOURCES, type SourceName } from '../types.js';
 import { buildView } from '../view.js';
 import { sessionOf } from './account.js';
 
-export const STATUS_DAILY_UNITS = 5200;
+export const STATUS_DAILY_UNITS = 4600;
 export const LISTINGS_BURST = 240;
-export const LISTINGS_PER_DAY = 90;
+export const LISTINGS_PER_DAY = 70;
 export const HIDE_BURST = 240;
 export const HIDES_PER_DAY = 40;
 

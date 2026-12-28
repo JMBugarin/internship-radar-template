@@ -9,3 +9,4 @@ test-results/
 playwright-report/
 dev/.out/
 dev/.cert/
+lib/biz/worker.mjs

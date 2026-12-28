@@ -3,9 +3,9 @@ import type { SourceName } from '../lib/types.js';
 import { filler, simplifyRow, uuid, vanshRow, type FeedRow } from '../tests/helpers/fixtures.js';
 
 /** A small, varied fixture: preferred and other states, a watchlist company, duplicates and an alias. */
-export function seedRows(): Record<SourceName, FeedRow[]> {
+export function seedRows(now: number): Record<SourceName, FeedRow[]> {
   const day = 86_400;
-  const posted = Math.floor(Date.now() / 1000) - day;
+  const posted = Math.floor(now / 1000) - day;
   const northwind = simplifyRow(1, { company_name: 'Northwind', title: 'Backend Go Engineer Intern', locations: ['Seattle, WA'], date_posted: posted });
   return {
     simplify: [

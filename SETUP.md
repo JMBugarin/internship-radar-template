@@ -1,6 +1,8 @@
-# Setup (software-engineering version)
+# Setup
 
-These steps put the radar online as it is, for software internships. For business internships, use `SETUP_PROMPT.md` instead. You need about 30 minutes and no software on your own computer: everything runs in your browser.
+These steps put the radar online as it is. You get the software radar and the **Business** tab, which shows business internships from nine public lists. You need about 30 minutes and no software on your own computer: everything runs in your browser.
+
+Use `SETUP_PROMPT.md` instead only if you want business roles ranked against your résumé, with alerts, in place of software roles.
 
 ## 1. Accounts
 
@@ -42,6 +44,10 @@ npm run -s provision -- pass-hash .private/pass | npx vercel env add RADAR_PASS_
 rm .private/pass
 ```
 
+**Optional guest access.** To share only the Business board, repeat the three passphrase commands with a different passphrase and replace `RADAR_PASS_HASH` with `RADAR_GUEST_PASS_HASH`. Leave the guest variable unset to keep the site owner-only. Redeploy after changing either variable.
+
+A new guest passphrase does not sign out the guests you already let in. A guest session lasts up to 180 days. To end all of them, redeploy with the new passphrase first. Then open **Settings** on the site and press **Sign out everywhere**. That signs you out too. If you only remove the guest variable, the old sessions work again as soon as you set it again.
+
 **Phone alert keys.** Replace `you@example.com` with your email in the last line.
 
 ```sh
@@ -71,6 +77,8 @@ npx vercel deploy --prod
 ```
 
 The last line printed is your site's address. Open it, sign in with your passphrase and press **Refresh**. Scans run every 30 minutes from 08:00 to 22:00 Pacific.
+
+**Refresh** does not fill the Business tab. Its first scan runs at the next even hour from 08:00 to 20:00 Pacific. If your site goes live after 20:00, the tab is empty until 08:00.
 
 ## 6. Alerts on your phone
 

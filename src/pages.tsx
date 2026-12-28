@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Item, ListingsResponse, SettingsBody } from '../lib/api-types.js';
-import { api, HttpError } from './api.js';
+import { api, HttpError, Unauthorized } from './api.js';
 import { Card } from './components/Card.js';
 import { FilterBar } from './components/FilterBar.js';
 import type { Filters } from './filters.js';
@@ -8,7 +8,7 @@ import { isLive, matches } from './filters.js';
 import { navigate } from './router.js';
 import { applyTheme, getTheme, type Theme } from './theme.js';
 
-export function Login(props: { onDone: () => void }) {
+export function Login(props: { onDone: (role: 'owner' | 'guest') => void }) {
   const [pass, setPass] = useState('');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -17,9 +17,9 @@ export function Login(props: { onDone: () => void }) {
     setBusy(true);
     setError(undefined);
     try {
-      await api.login(pass);
+      const r = await api.login(pass);
       setPass('');
-      props.onDone();
+      props.onDone(r.role === 'guest' ? 'guest' : 'owner');
     } catch (err) {
       setError(err instanceof HttpError && err.status === 429 ? 'Too many attempts. Try again later.' : 'That passphrase did not work.');
     } finally {
@@ -222,12 +222,24 @@ export function SettingsPage(props: { onSignedOut: () => void; onSaved: () => vo
     }
   };
 
+  const [accountMsg, setAccountMsg] = useState<string>();
   const signOut = async (all: boolean) => {
-    try {
-      await (all ? api.logoutAll() : api.logout());
-    } finally {
-      props.onSignedOut();
+    if (!all) {
+      try {
+        await api.logout();
+      } finally {
+        props.onSignedOut();
+      }
+      return;
     }
+    setAccountMsg(undefined);
+    try {
+      await api.logoutAll();
+    } catch (e) {
+      if (!(e instanceof Unauthorized)) setAccountMsg('Could not sign out everywhere. Other sessions may still be signed in. Try again.');
+      return;
+    }
+    props.onSignedOut();
   };
 
   const toggleTheme = () => {
@@ -265,6 +277,7 @@ export function SettingsPage(props: { onSignedOut: () => void; onSaved: () => vo
           Sign out everywhere
         </button>
       </div>
+      {accountMsg && <p class="banner banner-warn" role="alert">{accountMsg}</p>}
     </main>
   );
 }

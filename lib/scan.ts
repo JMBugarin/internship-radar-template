@@ -46,6 +46,8 @@ export type Trigger =
 
 export interface ScanReport {
   admission: AdmitResult['kind'];
+  leaseKind?: Lease['trigger'];
+  slotId?: string;
   reason?: string;
   runId?: string;
   outcome?: string;
@@ -122,6 +124,7 @@ export async function runScan(deps: Deps, trigger: Trigger, opts: ScanOptions = 
     return dispatched ? { ...report, dispatched } : report;
   }
   const lease = admitted.lease;
+  const origin = { leaseKind: lease.trigger, ...(lease.slotId ? { slotId: lease.slotId } : {}) };
   // Use time at receipt for observation timestamps and time at send for the conservative
   // local deadline. Time spent waiting for admission may already have used the lease.
   const receivedAt = deps.now();
@@ -141,12 +144,12 @@ export async function runScan(deps: Deps, trigger: Trigger, opts: ScanOptions = 
   try {
     const report = await scanUnderLease(deps, lease, storeNow, deadline, finish, (commit) => write(() => deps.scan.commit(commit)));
     const dispatched = await recoverAlerts(deps, report.pendingAlerts ?? admitted.outboxPending, deps.now() + DISPATCH_BUDGET_MS);
-    return dispatched ? { ...report, dispatched } : report;
+    return { ...report, ...origin, ...(dispatched ? { dispatched } : {}) };
   } catch (e) {
     const timedOut = e instanceof DeadlineError;
     const settled = !unknownWrite && await finish(timedOut ? 'deadline' : 'internal').catch(() => false);
     if (settled) await recoverAlerts(deps, admitted.outboxPending, deps.now() + DISPATCH_BUDGET_MS);
-    if (timedOut) return { admission: 'admitted', runId: lease.runId, outcome: 'failed', reason: 'deadline' };
+    if (timedOut) return { ...origin, admission: 'admitted', runId: lease.runId, outcome: 'failed', reason: 'deadline' };
     throw e;
   }
 }

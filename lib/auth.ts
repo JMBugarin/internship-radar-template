@@ -53,6 +53,17 @@ export function sessionCookie(token: string): string {
   return `${SESSION_COOKIE}=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_TTL_S}`;
 }
 
+/** Readable by the page so it can choose the guest view without a request. Not a credential. */
+export const ROLE_COOKIE = '__Host-radar_role';
+
+export function roleCookie(kind: 'owner' | 'guest'): string {
+  return kind === 'guest' ? `${ROLE_COOKIE}=guest; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_TTL_S}` : clearRoleCookie();
+}
+
+export function clearRoleCookie(): string {
+  return `${ROLE_COOKIE}=; Secure; SameSite=Lax; Path=/; Max-Age=0`;
+}
+
 export function clearSessionCookie(): string {
   return `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
 }
