@@ -78,6 +78,8 @@ npx vercel deploy --prod
 
 The last line printed is your site's address. Open it, sign in with your passphrase and press **Refresh**. Scans run every 30 minutes from 08:00 to 22:00 Pacific.
 
+**Refresh** does not fill the Business tab. Its first scan runs at the next even hour from 08:00 to 20:00 Pacific. If your site goes live after 20:00, the tab is empty until 08:00.
+
 ## 6. Alerts on your phone
 
 - **iPhone:** open the site in Safari. Tap **Share** → **Add to Home Screen**. Open the radar from the Home Screen, go to **Settings** and turn on alerts.
