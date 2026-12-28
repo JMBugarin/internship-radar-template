@@ -56,7 +56,13 @@ function certificate(): { key: Buffer; cert: Buffer } {
   return { key: readFileSync(key), cert: readFileSync(cert) };
 }
 
-const clock = { offset: 0 };
+// RADAR_LOCAL_START is an ISO time, so a run can start at any hour or date.
+const start = process.env.RADAR_LOCAL_START ? Date.parse(process.env.RADAR_LOCAL_START) : Date.now();
+if (Number.isNaN(start)) {
+  console.error('RADAR_LOCAL_START must be an ISO time, for example 2027-01-20T23:20:00-08:00.');
+  process.exit(1);
+}
+const clock = { offset: start - Date.now() };
 /** Time before a Hide or Unhide is read, as on a slow connection. */
 const hold = { ms: 0 };
 const now = () => Date.now() + clock.offset;
@@ -79,7 +85,7 @@ deps.sendPush = async (sub, payload) => {
   return { status: 201 };
 };
 deps.waitUntil = (p) => void p.catch((e) => console.error('background work failed', e));
-const seed = seedRows();
+const seed = seedRows(now());
 feed.set('simplify', seed.simplify);
 feed.set('vansh', seed.vansh);
 

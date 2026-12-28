@@ -1345,6 +1345,9 @@ scripts through the local Redis adapter. Pure grouping, time, validation and ran
 tests can also run without a store. Use Playwright on a local build at 390 × 844 and
 desktop size.
 
+The result must not depend on the time or the date of the run. To test this, set
+`RADAR_LOCAL_START` to an ISO time. The local server then starts its clock at that time.
+
 | Test | Expected behavior | Acceptance |
 | --- | --- | --- |
 | `classify.test.ts`, `locations.test.ts` | Fresh programmer analysts and safety engineering are excluded. US evidence and remote flags carry through candidate, routing and pairing inputs. | V4 |
