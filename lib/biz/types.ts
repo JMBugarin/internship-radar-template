@@ -65,7 +65,12 @@ export interface BizRow {
   terms: string[];
   postedAt?: number;
   applyUrl?: string;
+  /** Its Jobright list no longer has this row. The store keeps it until it expires (SPEC 16.4). */
+  gone?: true;
 }
+
+/** Numbers of Jobright rows by the time they expire. */
+export type Expiries = Record<string, number>;
 
 /** One opening on the board, merged across sources. */
 export interface BizItem {
@@ -92,6 +97,7 @@ export interface BizSourceView {
   id: BizSourceId;
   label: string;
   state: BizSourceState;
+  /** Rows on the last accepted list that are in the store. */
   count: number;
   /** Rows on the last accepted list left out to fit the store bound (SPEC 16.4). */
   capped?: number;
@@ -107,12 +113,15 @@ export interface BizBoard {
   items: BizItem[];
   /** Openings after merging, before the display and size bounds. */
   total: number;
-  /** Matching list rows that a size limit keeps off the board. Absent on boards stored before it existed. */
-  left?: number;
+  /** Listed rows that a size limit kept off the board at `builtAt`. Older boards do not have it. */
+  over?: number;
+  /** The part of `over` that expires. */
+  overExpires?: Expiries;
 }
 
-export interface BusinessResponse extends BizBoard {
+export interface BusinessResponse extends Omit<BizBoard, 'over' | 'overExpires'> {
   role: 'owner' | 'guest';
   now: number;
-  left: number;
+  /** Listed rows that a size limit keeps off the board now. Absent if the board does not tell. */
+  left?: number;
 }

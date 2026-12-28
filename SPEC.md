@@ -1445,14 +1445,22 @@ link, the earliest live posting date and the union of live terms and sources.
 Each Jobright contribution expires 30 days after its own posting date. Keep the
 members of multi-row groups with Jobright support inside the packed board. On read,
 remove expired members, regroup the survivors and recompute their displayed fields.
-This can split a group that lost its bridge. A Jobright-only opening disappears when
-its last supporting row expires. The board is sorted newest first and holds
-at most 2,000 openings and 160 KB packed; `total` counts openings before those bounds.
+This can split a group that lost its bridge. The read then returns each part, also above
+2,000 openings. A Jobright-only opening disappears when its last supporting row
+expires. The board is sorted newest first and holds at most 2,000 openings and 160 KB
+packed; `total` counts openings before those bounds.
 
-`left` counts the listed rows that match the filter and are behind no opening on the
-board, because a list cap (section 16.4) or a board bound cut them. The page shows this
-number. It does not call the board the newest openings, because each list stops at a
-different date.
+`left` is the number of listed rows that a list cap (section 16.4) or a board bound keeps
+off the board. A listed row is on the last accepted version of its list, matches the
+filter and has not expired. A row that has left its Jobright list can stay on the board,
+but it does not count. An opening that a bound cuts counts only its listed rows. A row
+over a list cap counts even if another list puts the same opening on the board. The scan
+stores the number as `over`, and the part of it that expires as `overExpires`. The read
+subtracts the rows that have expired and returns `left`. The page shows this number. It
+does not call the board the newest openings, because each list stops at a different date.
+
+A board from an older version has no `over`. The response then has no `left`, and the
+page shows no number.
 
 ### 16.4 Scan
 
@@ -1484,12 +1492,14 @@ different date.
   CSV quoting and table widths before filtering. A pipe inside a linked company
   or title belongs to the label.
 - Jobright lists only seven days, so its rows stay until 30 days after their posting date.
+  The store marks a row that has left its list as `gone`. The mark goes away if the list
+  has the row again.
 - Keys: `biz:meta` (per-source state, ETag and counts, plus the generations),
   `biz:rows` (packed rows per source) and `biz:board`. Each source's rows have an exact
   packed cap (COAWP business 80 KB, COAWP finance 50 KB, Headcount Labs 40 KB, each
-  Jobright list 13 KB, 248 KB in all). The newest rows that fit are kept and the rest are
-  reported as `capped`. A Jobright row that has left its list and no longer fits is not
-  counted.
+  Jobright list 13 KB, 248 KB in all). The newest rows that fit are kept. `capped` is the
+  number of listed rows that did not fit. For a Jobright list, `biz:rows` also has the
+  times at which those rows expire.
 
 ### 16.5 Access
 

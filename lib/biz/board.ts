@@ -2,13 +2,13 @@
 import { sha256 } from '../codec.js';
 import { matchTitle, normCompany, normTitle } from '../normalize.js';
 import { requisitionKey } from '../reqkey.js';
-import { BIZ_SOURCES, type BizItem, type BizRow, type BizSourceId } from './types.js';
+import { BIZ_SOURCES, type BizBoard, type BizItem, type BizRow, type BizSourceId, type Expiries } from './types.js';
 
 export const BOARD_LIMIT = 2000;
 /** Rows that only Jobright lists leave the board this long after their posting date. */
 export const JOBRIGHT_KEEP_MS = 30 * 86_400_000;
 
-const isJobright = (id: BizSourceId) => id.startsWith('jobright-');
+export const isJobright = (id: BizSourceId) => id.startsWith('jobright-');
 
 /** Requisition keys always; title keys only with a resolved US location, so two unknown places never meet. */
 export function matchKeys(row: BizRow): string[] {
@@ -21,7 +21,7 @@ export function matchKeys(row: BizRow): string[] {
   return keys;
 }
 
-interface Member {
+export interface Member {
   src: BizSourceId;
   rank: number;
   order: number;
@@ -31,9 +31,9 @@ interface Member {
 /**
  * Union every pair of rows that share a key, so a row that bridges two earlier groups joins
  * them. Each group shows its best-ranked row and keeps the earliest date and all terms and sources.
- * `sizes` holds the number of rows behind each item.
+ * `listed` holds the rows behind each item that their lists still have.
  */
-export function buildItems(rows: Partial<Record<BizSourceId, BizRow[]>>, limit = BOARD_LIMIT): { items: BizItem[]; total: number; sizes: Map<BizItem, number> } {
+export function buildItems(rows: Partial<Record<BizSourceId, BizRow[]>>, limit = BOARD_LIMIT): { items: BizItem[]; total: number; listed: Map<BizItem, Member[]> } {
   const members: Member[] = [];
   for (const src of BIZ_SOURCES) for (const row of rows[src.id] ?? []) members.push({ src: src.id, rank: src.rank, order: members.length, row });
   const parent = members.map((_, i) => i);
@@ -59,7 +59,7 @@ export function buildItems(rows: Partial<Record<BizSourceId, BizRow[]>>, limit =
     else groups.set(find(i), [m]);
   });
   const items: BizItem[] = [];
-  const sizes = new Map<BizItem, number>();
+  const listed = new Map<BizItem, Member[]>();
   for (const group of groups.values()) {
     group.sort((a, b) => a.rank - b.rank || a.order - b.order);
     const head = group[0]!;
@@ -80,17 +80,17 @@ export function buildItems(rows: Partial<Record<BizSourceId, BizRow[]>>, limit =
     if (link) item.applyUrl = link;
     if (group.length > 1 && item.sources.some(isJobright)) {
       item.members = {};
-      for (const { src, row } of group) (item.members[src] ??= []).push(row);
+      for (const { src, row: { gone: _, ...row } } of group) (item.members[src] ??= []).push(row);
     }
     if (item.sources.every(isJobright)) {
       const latest = Math.max(...group.map((m) => m.row.postedAt ?? 0));
       item.expiresAt = latest + JOBRIGHT_KEEP_MS;
     }
     items.push(item);
-    sizes.set(item, group.length);
+    listed.set(item, group.filter((m) => !m.row.gone));
   }
   items.sort(compareItems);
-  return { items: items.slice(0, limit), total: items.length, sizes };
+  return { items: items.slice(0, limit), total: items.length, listed };
 }
 
 function compareItems(a: BizItem, b: BizItem): number {
@@ -99,6 +99,25 @@ function compareItems(a: BizItem, b: BizItem): number {
 
 export function liveJobright(row: BizRow, now: number, keepMs = JOBRIGHT_KEEP_MS): boolean {
   return row.postedAt !== undefined && now - row.postedAt < keepMs;
+}
+
+export function countExpiries(rows: Iterable<BizRow>, into: Expiries = {}): Expiries {
+  for (const { postedAt } of rows) {
+    const at = postedAt! + JOBRIGHT_KEEP_MS;
+    into[at] = (into[at] ?? 0) + 1;
+  }
+  return into;
+}
+
+/** A row count without the rows that have expired since. */
+export function unexpired(count: number, expires: Expiries | undefined, now: number): number {
+  for (const [at, n] of Object.entries(expires ?? {})) if (Number(at) <= now) count -= n;
+  return count;
+}
+
+/** Listed rows that a size limit keeps off the board now, or undefined if the board does not tell. */
+export function leftOut(board: BizBoard | undefined, now: number): number | undefined {
+  return board?.over === undefined ? undefined : unexpired(board.over, board.overExpires, now);
 }
 
 export function liveItems(items: readonly BizItem[], now: number): BizItem[] {
@@ -115,5 +134,5 @@ export function liveItems(items: readonly BizItem[], now: number): BizItem[] {
     }
     for (const { members: _, ...current } of buildItems(rows).items) live.push(current);
   }
-  return live.sort(compareItems).slice(0, BOARD_LIMIT);
+  return live.sort(compareItems);
 }

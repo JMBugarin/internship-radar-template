@@ -50,12 +50,17 @@ test('the business board tells how many rows the size limits left out', async ({
   expect((await page.request.post('/api/login', { headers, data: { passphrase: GUEST } })).ok()).toBe(true);
   const now = Date.now();
   const item = (id: string, family: string) => ({ id, company: `Synthetic ${id}`, title: 'Intern', family, locations: ['Austin, TX'], states: ['TX'], remote: false, terms: [], sources: ['headcount'], postedAt: now });
+  let left: { left?: number } = {};
   await page.route('**/api/listings?board=business', (route) => route.fulfill({ json: {
-    role: 'guest', gen: 1, builtAt: now, now, items: [item('A', 'sales'), item('B', 'finance')], total: 5, left: 1911,
+    role: 'guest', gen: 1, builtAt: now, now, items: [item('A', 'sales'), item('B', 'finance')], total: 5, ...left,
     sources: [{ id: 'headcount', label: 'Headcount Labs', state: 'ok', count: 5, capped: 1908 }],
   } }));
   await page.goto('/');
   const count = page.locator('.count');
+  // A board from an older version has no exact number.
+  await expect(count).toHaveText('2 openings');
+  left = { left: 1911 };
+  await page.reload();
   await expect(count).toHaveText('2 openings · 1911 more rows on the source lists do not fit on this board');
   await page.getByRole('button', { name: 'Sales & business development' }).click();
   await expect(count).toHaveText('1 of 2 openings · 1911 more rows on the source lists do not fit on this board');

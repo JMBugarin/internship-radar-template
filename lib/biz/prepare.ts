@@ -1,8 +1,8 @@
 import { pack, unpack } from '../codec.js';
 import type { FeedResult } from '../feed.js';
-import { buildItems, liveJobright } from './board.js';
+import { buildItems, countExpiries, isJobright, liveJobright, unexpired } from './board.js';
 import { FormatError, parseCoawp, parseHeadcount, parseJobright } from './parse.js';
-import { BIZ_SOURCES, type BizBoard, type BizRow, type BizSource, type BizSourceId, type BizSourceView } from './types.js';
+import { BIZ_SOURCES, type BizBoard, type BizRow, type BizSource, type BizSourceId, type BizSourceView, type Expiries } from './types.js';
 
 /** Exact bound on each stored source value (packed rows), and on the board. */
 export const BIZ_ROWS_CAP: Record<BizSourceId, number> = {
@@ -29,8 +29,15 @@ export interface BizMeta {
   error?: string;
   backoffUntil?: number;
   count: number;
+  /** Listed rows that did not fit the cap when the list was accepted. */
   capped?: number;
   shrink?: number;
+}
+
+export interface StoredRows {
+  rows: BizRow[];
+  /** The `capped` rows of a Jobright list, which the store no longer has. */
+  cappedExpires?: Expiries;
 }
 
 export type Metadata = Partial<Record<BizSourceId, BizMeta>>;
@@ -67,31 +74,40 @@ function parse(src: BizSource, body: string, now: number): BizRow[] {
 
 const newestFirst = (a: BizRow, b: BizRow) => (b.postedAt ?? 0) - (a.postedAt ?? 0);
 
-/** The packed value of the largest newest-first prefix that fits the cap, and how many rows it left out. */
-export function fitRows(rows: BizRow[], cap: number): { value: string; kept: number } {
+const listedOf = (rows: BizRow[]) => rows.filter((r) => !r.gone);
+
+/**
+ * The packed value of the largest newest-first prefix that fits the cap, and how many rows it holds.
+ * With `expire`, the value also tells when the listed rows that did not fit expire.
+ */
+export function fitRows(rows: BizRow[], cap: number, expire = false): { value: string; kept: number } {
   const sorted = [...rows].sort(newestFirst);
-  const whole = pack({ rows: sorted });
+  const value = (n: number) => {
+    const capped = expire ? listedOf(sorted.slice(n)) : [];
+    return pack({ rows: sorted.slice(0, n), ...(capped.length ? { cappedExpires: countExpiries(capped) } : {}) } satisfies StoredRows);
+  };
+  const whole = value(sorted.length);
   if (whole.length <= cap) return { value: whole, kept: sorted.length };
   let lo = 0;
   let hi = sorted.length;
-  let best = pack({ rows: [] });
+  let best = value(0);
   while (lo < hi) {
     const mid = Math.ceil((lo + hi) / 2);
-    const v = pack({ rows: sorted.slice(0, mid) });
+    const v = value(mid);
     if (v.length <= cap) {
       lo = mid;
       best = v;
     } else hi = mid - 1;
   }
-  return { value: lo === 0 ? pack({ rows: [] }) : best, kept: lo };
+  return { value: best, kept: lo };
 }
 
-/** Carry Jobright rows that left its seven-day list; buildItems and reads drop them after 30 days. */
+/** Carry Jobright rows that left their list, marked `gone`; buildItems and reads drop them after 30 days. */
 function carry(src: BizSource, fresh: BizRow[], prev: BizRow[] | undefined, now: number, keepMs: number): BizRow[] {
   const live = (r: BizRow) => liveJobright(r, now, keepMs);
   if (src.format !== 'jobright') return fresh;
   const seen = new Set(fresh.map((r) => r.key));
-  return [...fresh.filter(live), ...(prev ?? []).filter((r) => !seen.has(r.key) && live(r))];
+  return [...fresh.filter(live), ...(prev ?? []).filter((r) => !seen.has(r.key) && live(r)).map((r) => ({ ...r, gone: true as const }))];
 }
 
 export function prepare({ gen, now, hasBoard, prevMeta, results, stored, keepMs }: BuildInput): Publication | undefined {
@@ -99,10 +115,12 @@ export function prepare({ gen, now, hasBoard, prevMeta, results, stored, keepMs 
   const metaOut: Record<string, string> = {};
   const rowsOut: Record<string, string> = {};
   const rows: Partial<Record<BizSourceId, BizRow[]>> = {};
+  const capped: Partial<Record<BizSourceId, number>> = {};
+  const cappedExpires: Expiries = {};
   for (const src of BIZ_SOURCES) {
     const id = src.id;
     const old = prevMeta[id];
-    const prev = stored[id] ? unpack<{ rows: BizRow[] }>(stored[id]).rows : undefined;
+    let list = stored[id] ? unpack<StoredRows>(stored[id]) : undefined;
     const res = results[id];
     let fresh: BizRow[] | undefined;
     const fail = (error: string, extra: Partial<BizMeta> = {}): BizMeta => ({
@@ -128,20 +146,19 @@ export function prepare({ gen, now, hasBoard, prevMeta, results, stored, keepMs 
       }
     }
     if (fresh) {
-      const merged = carry(src, fresh, prev, now, keepMs);
-      const fit = fitRows(merged, BIZ_ROWS_CAP[id]);
+      const merged = carry(src, fresh, list?.rows, now, keepMs);
+      const fit = fitRows(merged, BIZ_ROWS_CAP[id], src.format === 'jobright');
       rowsOut[id] = fit.value;
-      const kept = unpack<{ rows: BizRow[] }>(fit.value).rows;
-      rows[id] = kept;
-      // A carried row is no longer on its list, so it does not count.
-      const listed = new Set(fresh.map((r) => r.key));
-      const onList = (xs: BizRow[]) => xs.filter((r) => listed.has(r.key)).length;
-      const cut = onList(merged) - onList(kept);
-      if (cut) nextMeta[id]!.capped = cut;
-    } else if (prev) {
-      rows[id] = src.format === 'jobright' ? prev.filter((r) => liveJobright(r, now, keepMs)) : prev;
+      list = unpack<StoredRows>(fit.value);
+      const over = listedOf(merged).length - listedOf(list.rows).length;
+      if (over) nextMeta[id]!.capped = over;
     }
+    if (list) rows[id] = src.format === 'jobright' ? list.rows.filter((r) => liveJobright(r, now, keepMs)) : list.rows;
     const meta = nextMeta[id];
+    if (list) {
+      capped[id] = unexpired(meta?.capped ?? 0, list.cappedExpires, now);
+      for (const [at, n] of Object.entries(list.cappedExpires ?? {})) if (Number(at) > now) cappedExpires[at] = (cappedExpires[at] ?? 0) + n;
+    }
     if (meta) {
       const encoded = encodeMeta(meta);
       if (fresh || encoded !== JSON.stringify(old)) metaOut[id] = encoded;
@@ -150,18 +167,22 @@ export function prepare({ gen, now, hasBoard, prevMeta, results, stored, keepMs 
   if (!Object.keys(metaOut).length && hasBoard) return;
   const views: BizSourceView[] = BIZ_SOURCES.map((s) => {
     const m = nextMeta[s.id];
-    const v: BizSourceView = { id: s.id, label: s.label, state: m ? m.state : 'never', count: rows[s.id]?.length ?? 0 };
+    const v: BizSourceView = { id: s.id, label: s.label, state: m ? m.state : 'never', count: listedOf(rows[s.id] ?? []).length };
     if (m?.okAt !== undefined) v.okAt = m.okAt;
     if (m?.error) v.error = m.error;
-    if (m?.capped) v.capped = m.capped;
+    if (capped[s.id]) v.capped = capped[s.id];
     return v;
   });
   const built = buildItems(rows);
-  const matching = views.reduce((n, v) => n + v.count + (v.capped ?? 0), 0);
   const packed = (size: number) => {
     const items = built.items.slice(0, size);
-    const left = matching - items.reduce((n, i) => n + built.sizes.get(i)!, 0);
-    return pack({ gen, builtAt: now, sources: views, items, total: built.total, left } satisfies BizBoard);
+    const shown = new Set(items);
+    const cut = [...built.listed].flatMap(([item, members]) => (shown.has(item) ? [] : members));
+    const over = Object.values(capped).reduce((n, x) => n + x, cut.length);
+    const overExpires = countExpiries(cut.filter((m) => isJobright(m.src)).map((m) => m.row), { ...cappedExpires });
+    return pack({
+      gen, builtAt: now, sources: views, items, total: built.total, over, ...(Object.keys(overExpires).length ? { overExpires } : {}),
+    } satisfies BizBoard);
   };
   let board = packed(built.items.length);
   if (board.length > BIZ_BOARD_CAP) {

@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeDeps, type Deps } from '../lib/deps.js';
-import { JOBRIGHT_KEEP_MS } from '../lib/biz/board.js';
+import { JOBRIGHT_KEEP_MS, leftOut, liveItems, liveJobright } from '../lib/biz/board.js';
+import { parseCoawp, parseHeadcount, parseJobright } from '../lib/biz/parse.js';
 import { BIZ_MAX_MS, BIZ_MIN_MS, BIZ_RESERVE_MS, BIZ_FETCH_MS, BIZ_BOARD_CAP, BIZ_ROWS_CAP, fitRows, isBizSlot, runBizScan } from '../lib/biz/scan.js';
 import type { BizBoard, BizRow, BizSourceId } from '../lib/biz/types.js';
-import { encodeMeta, prepare, type BuildInput } from '../lib/biz/prepare.js';
+import { encodeMeta, prepare, type BuildInput, type Metadata } from '../lib/biz/prepare.js';
 import { hashPairs } from '../lib/lua.js';
 import { pack, unpack } from '../lib/codec.js';
 import { BIZ_SOURCES } from '../lib/biz/types.js';
@@ -59,7 +60,7 @@ describe.skipIf(!up)('business scan (local store)', () => {
     expect(board.builtAt).toBe(T0);
     expect(board.sources.every((s) => s.state === 'ok')).toBe(true);
     expect(board.items.map((i) => i.company).sort()).toEqual(['Synthetic Audit, LLP', 'Synthetic Bank', 'Synthetic Brands', 'Synthetic Freight Co', 'Synthetic Retail', 'Synthetic Retail']);
-    expect(board.left).toBe(0);
+    expect(leftOut(board, T0)).toBe(0);
     expect(f.calls).toHaveLength(BIZ_SOURCES.length);
   });
 
@@ -451,47 +452,127 @@ describe('fitRows', () => {
 
 describe('rows left out by the size limits', () => {
   const DAY = 86_400_000;
+  type Bodies = Partial<Record<BizSourceId, string>>;
+  const JOBRIGHT = BIZ_SOURCES.filter((s) => s.format === 'jobright').map((s) => s.id);
+  const failed = { kind: 'failed', code: 'http-503' } as const;
+  // Long random names leave gzip little to save, so few rows fit.
   const names = (seed: string, n: number) => Array.from({ length: n }, (_, i) => createHash('shake256', { outputLength: 140 }).update(seed + i).digest('hex'));
   const day = (i: number) => new Date(T0 - Math.floor(i / 12) * DAY).toISOString().slice(0, 10);
-  const jobright = (companies: string[], posted: string) => jobrightReadme(companies.map((c) =>
-    `| **[${c}](https://co.example)** | **[Sales Intern](https://jobright.ai/jobs/info/${c.slice(0, 24)})** | Austin, TX | On Site | ${posted} |`));
-  const build = (bodies: Partial<Record<BizSourceId, string>>, stored: Record<string, string> = {}) => {
-    const results: BuildInput['results'] = {};
-    for (const [id, body] of Object.entries(bodies)) results[id as BizSourceId] = { kind: 'ok', body, bytes: body.length };
-    const { rows, board } = prepare({ gen: 1, now: T0, keepMs: JOBRIGHT_KEEP_MS, hasBoard: false, prevMeta: {}, results, stored })!;
-    return { rows, board: unpack<BizBoard>(board) };
+  const base = JSON.parse(COAWP_BUSINESS)[0];
+  const coawp = (companies: string[]) => JSON.stringify(companies.map((company, i) => ({ ...base, id: String(i), company, posted: day(i) })));
+  const headcount = (companies: string[]) => {
+    const [head, first] = HEADCOUNT.split('\n');
+    return [head, ...companies.map((c, i) => first!.replace('Synthetic Freight Co', c).replace('hc-1', String(i)))].join('\n');
   };
+  /** The title is that of the other lists, so rows with the same company join. */
+  const jobright = (companies: string[], posted: string | ((i: number) => string)) => jobrightReadme(companies.map((c, i) =>
+    `| **[${c}](https://co.example)** | **[Supply Chain Intern](https://jobright.ai/jobs/info/${c.slice(0, 24)})** | Austin, TX | On Site | ${typeof posted === 'string' ? posted : posted(i)} |`));
+  const each = (body: (id: BizSourceId) => string): Bodies => Object.fromEntries(JOBRIGHT.map((id) => [id, body(id)]));
+  // The second list has the same openings in reverse, so the oldest ones, which the board bound cuts, have two rows.
+  const others = (): Bodies => ({ 'coawp-business': coawp(names('coawp', 300)), 'coawp-finance': coawp(names('coawp', 300).reverse()), headcount: headcount(names('headcount', 300)) });
+
+  /** Scans over the same store. Each list answers with a body, fails, or has not changed. */
+  function store() {
+    const meta: Metadata = {};
+    const rows: Record<string, string> = {};
+    const listed: Partial<Record<BizSourceId, BizRow[]>> = {};
+    let board!: BizBoard;
+    const scan = (answers: Partial<Record<BizSourceId, string | typeof failed>>, now = T0) => {
+      const results: BuildInput['results'] = {};
+      for (const { id, format } of BIZ_SOURCES) {
+        const a = answers[id];
+        results[id] = a === undefined ? { kind: 'not-modified' } : typeof a === 'string' ? { kind: 'ok', body: a, bytes: a.length } : a;
+        if (typeof a === 'string') listed[id] = format === 'coawp' ? parseCoawp(a) : format === 'headcount' ? parseHeadcount(a) : parseJobright(a, now);
+      }
+      const next = prepare({ gen: 1, now, keepMs: JOBRIGHT_KEEP_MS, hasBoard: false, prevMeta: { ...meta }, results, stored: { ...rows } })!;
+      Object.assign(rows, next.rows);
+      for (const [id, m] of Object.entries(next.meta)) meta[id as BizSourceId] = JSON.parse(m);
+      board = unpack<BizBoard>(next.board);
+      return board;
+    };
+    const kept = (id: BizSourceId) => (rows[id] ? unpack<{ rows: BizRow[] }>(rows[id]).rows : []);
+    /** Listed rows that the store or the board does not have. Each company is one opening. */
+    const missing = (now = T0) => {
+      const shown = new Set(liveItems(board.items, now).map((i) => i.company));
+      return BIZ_SOURCES.flatMap(({ id, format }) => {
+        const stored = new Set(kept(id).map((r) => r.company));
+        return (listed[id] ?? []).filter((r) => (format !== 'jobright' || liveJobright(r, now)) && !(stored.has(r.company) && shown.has(r.company)));
+      }).length;
+    };
+    return { scan, kept, missing };
+  }
 
   it('counts every listed row that is behind no opening on the board', () => {
-    const base = JSON.parse(COAWP_BUSINESS)[0];
-    const coawp = (companies: string[]) => JSON.stringify(companies.map((company, i) => ({ ...base, id: String(i), company, posted: day(i) })));
-    const [head, first] = HEADCOUNT.split('\n');
-    const bodies: Partial<Record<BizSourceId, string>> = {
-      'coawp-business': coawp(names('coawp', 300)),
-      // The same openings in reverse, so the oldest ones, which the board limit cuts, have two rows.
-      'coawp-finance': coawp(names('coawp', 300).reverse()),
-      headcount: [head, ...names('headcount', 300).map((c, i) => first!.replace('Synthetic Freight Co', c).replace('hc-1', String(i)))].join('\n'),
-    };
-    for (const { id, format } of BIZ_SOURCES) if (format === 'jobright') bodies[id] = jobright(names(id, 100), 'Dec 17');
-    const { rows, board } = build(bodies);
-    expect(board.sources.every((s) => s.state === 'ok')).toBe(true);
-    const shown = new Set(board.items.map((i) => i.company));
-    const behind = Object.values(rows).flatMap((v) => unpack<{ rows: BizRow[] }>(v).rows).filter((r) => shown.has(r.company));
-    expect(board.left).toBe(1500 - behind.length);
-    const capped = board.sources.reduce((n, s) => n + (s.capped ?? 0), 0);
+    const s = store();
+    const board = s.scan({ ...others(), ...each((id) => jobright(names(id, 100), 'Dec 17')) });
+    expect(board.sources.every((v) => v.state === 'ok')).toBe(true);
+    const capped = board.sources.reduce((n, v) => n + (v.capped ?? 0), 0);
     const openings = board.total - board.items.length;
     expect(capped).toBeGreaterThan(0);
     expect(openings).toBeGreaterThan(0);
-    expect(board.left).toBeGreaterThan(capped + openings);
+    expect(s.missing()).toBeGreaterThan(capped + openings);
+    expect(leftOut(board, T0)).toBe(s.missing());
   });
 
-  it('does not count a Jobright row that left its list', () => {
-    const first = build({ 'jobright-sales': jobright(names('old', 100), 'Dec 10') });
-    expect(first.board.items.length).toBeLessThan(100);
-    expect(first.board.left).toBe(100 - first.board.items.length);
-    const { board } = build({ 'jobright-sales': jobright(names('new', 5), 'Dec 17') }, first.rows);
-    expect(board.items.length).toBeLessThan(first.board.items.length + 5);
-    expect(board.items.slice(0, 5).map((i) => i.company).sort()).toEqual(names('new', 5).sort());
-    expect(board.left).toBe(0);
+  it.each([
+    ['its own opening', (id: BizSourceId) => names(`old${id}`, 100)],
+    ['an opening that other lists still have', (id: BizSourceId) => names('coawp', 300).slice(50 * JOBRIGHT.indexOf(id)).slice(0, 50)],
+  ])('does not count a row that left its Jobright list, with %s', (_, before) => {
+    const s = store();
+    s.scan(each((id) => jobright(before(id), 'Nov 20')));
+    const full = s.scan({ ...others(), ...each((id) => jobright(names(id, 40), 'Dec 17')) });
+    expect(full.total).toBeGreaterThan(full.items.length);
+    expect(leftOut(full, T0)).toBe(s.missing());
+    for (const answers of [{}, { 'jobright-sales': failed }, { headcount: failed }, { 'coawp-business': coawp(names('coawp', 290)) }]) {
+      const board = s.scan(answers);
+      for (const id of JOBRIGHT) expect(s.kept(id).length).toBeGreaterThan(40);
+      expect(leftOut(board, T0)).toBe(s.missing());
+    }
+  });
+
+  it('counts a Jobright row again when its list has it again', () => {
+    const s = store();
+    const rows = names('back', 100);
+    expect(leftOut(s.scan({ 'jobright-sales': jobright(rows, 'Dec 10') }), T0)).toBe(100 - s.kept('jobright-sales').length);
+    const gone = s.scan({ 'jobright-sales': jobright(names('new', 45), 'Dec 17') });
+    expect(gone.items.length).toBeGreaterThan(45);
+    expect(gone.sources.find((v) => v.id === 'jobright-sales')).toMatchObject({ count: 45 });
+    expect(leftOut(gone, T0)).toBe(0);
+    const back = s.scan({ 'jobright-sales': jobright(rows, 'Dec 10') });
+    expect(leftOut(back, T0)).toBe(s.missing());
+    expect(leftOut(back, T0)).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['a list cap', { 'jobright-sales': 100 }, [0, 0, 20, 20, 40]],
+    ['the board bound', { 'coawp-business': 300, 'coawp-finance': 200, headcount: 170, 'jobright-ba': 50, 'jobright-sales': 50, 'jobright-management': 50 }, [0, 0, 30, 30, 60]],
+  ])('counts Jobright rows that %s left out only until they expire', (_, sizes, expired) => {
+    const s = store();
+    const board = s.scan(Object.fromEntries(Object.entries(sizes).map(([id, n]) => {
+      const all = names(id, n);
+      if (id === 'headcount') return [id, headcount(all)];
+      if (id.startsWith('coawp')) return [id, JSON.stringify(all.map((company, i) => ({ ...base, id: String(i), company })))];
+      // A fifth from Dec 8, a fifth from Dec 9, the rest from Dec 10.
+      return [id, jobright(all, (i) => `Dec ${8 + Math.min(2, Math.floor((5 * i) / n))}`)];
+    })));
+    const [first, second] = [8, 9].map((d) => pacificToUtc(2026, 12, d, 12, 0) + JOBRIGHT_KEEP_MS) as [number, number];
+    const times = [T0, first - 1, first, second - 1, second];
+    const counts = times.map((t) => leftOut(board, t)!);
+    expect(counts.map((n) => counts[0]! - n)).toEqual(expired);
+    expect(counts).toEqual(times.map((t) => s.missing(t)));
+    for (const t of times) expect(leftOut(s.scan({ headcount: failed }, t), t)).toBe(s.missing(t));
+  });
+
+  it('accounts for every row at the bound of 2,000 openings, also after an expired row splits one', () => {
+    const row = (company: string, id: string, location = 'Austin, TX') => ({ ...base, id, company, locations: [location], apply_url: `https://jobs.example/${id}` });
+    const rows = [row('Split', 'a'), row('Split', 'b', 'Remote in USA'), ...Array.from({ length: 1_999 }, (_, i) => row(`Co ${i}`, String(i)))];
+    const bridge = '| **[Split](https://co.example)** | **[Supply Chain Intern](https://jobright.ai/jobs/info/split)** | Austin, TX | Remote | Dec 17 |';
+    const s = store();
+    const board = s.scan({ 'coawp-business': JSON.stringify(rows), 'jobright-sales': jobrightReadme([bridge]) });
+    expect([board.items.length, board.total, leftOut(board, T0)]).toEqual([2_000, 2_000, 0]);
+    const later = T0 + JOBRIGHT_KEEP_MS;
+    expect([liveItems(board.items, later).length, leftOut(board, later)]).toEqual([2_001, 0]);
+    const over = s.scan({ 'coawp-business': JSON.stringify([...rows, ...Array.from({ length: 5 }, (_, i) => ({ ...row(`Old ${i}`, `old${i}`), posted: '2026-12-01' }))]) });
+    expect([over.items.length, over.total, leftOut(over, T0)]).toEqual([2_000, 2_005, 5]);
   });
 });

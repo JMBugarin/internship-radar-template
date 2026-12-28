@@ -120,7 +120,7 @@ export function BusinessPage(props: { initial?: BusinessResponse; onGuest?: (boa
       </section>
       <p class="count">
         {items.length === data.items.length ? `${items.length} openings` : `${items.length} of ${data.items.length} openings`}
-        {data.left > 0 && ` · ${data.left} more rows on the source lists do not fit on this board`}
+        {!!data.left && ` · ${data.left} more rows on the source lists do not fit on this board`}
       </p>
       {items.length === 0 ? (
         <p class="empty">{data.items.length === 0 ? 'Nothing here yet. Openings appear after the next scan.' : 'No openings match these filters.'}</p>

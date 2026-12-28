@@ -1,5 +1,5 @@
 /** The business board read, open to owner and guest sessions (SPEC 16.5). */
-import { liveItems } from '../biz/board.js';
+import { leftOut, liveItems } from '../biz/board.js';
 import type { BusinessResponse } from '../biz/types.js';
 import type { Deps } from '../deps.js';
 import { errors, json } from '../http.js';
@@ -28,8 +28,7 @@ export async function business(req: Request, deps: Deps): Promise<Response> {
     sources: board?.sources ?? [],
     items,
     total: Math.max(0, total - (stored - items.length)),
-    // A board stored before `left` existed: count each opening it cut as one row.
-    left: board?.left ?? (board?.sources ?? []).reduce((n, s) => n + (s.capped ?? 0), total - stored),
+    left: leftOut(board, now),
   };
   return json(body);
 }
