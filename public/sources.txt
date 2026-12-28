@@ -9,6 +9,7 @@ A. Software internships
 
 1. SimplifyJobs, Summer2027-Internships
    https://github.com/SimplifyJobs/Summer2027-Internships
+   SimplifyJobs publishes no license for this list.
 
 2. vanshb03, Summer2027-Internships
    https://github.com/vanshb03/Summer2027-Internships
@@ -32,7 +33,13 @@ B. Business internships
 5. Jobright, daily internship lists (Business Analyst, Accounting, Consultant,
    Marketing, Sales, Management)
    https://github.com/jobright-ai
+   Jobright publishes no license for these lists.
    Links on these rows open Jobright job pages.
+
+The merged business board contains part of the Headcount Labs database, so the board is
+also under the ODbL 1.0. The code in lib/biz of
+https://github.com/JMBugarin/internship-radar-template is the method that makes the board
+from these lists.
 
 ----------------------------------------------------------------------------
 
