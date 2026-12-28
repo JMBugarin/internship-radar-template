@@ -1,6 +1,8 @@
-# Setup (software-engineering version)
+# Setup
 
-These steps put the radar online as it is, for software internships. For business internships, use `SETUP_PROMPT.md` instead. You need about 30 minutes and no software on your own computer: everything runs in your browser.
+These steps put the radar online as it is. You get the software radar and the **Business** tab, which shows business internships from nine public lists. You need about 30 minutes and no software on your own computer: everything runs in your browser.
+
+Use `SETUP_PROMPT.md` instead only if you want business roles ranked against your résumé, with alerts, in place of software roles.
 
 ## 1. Accounts
 

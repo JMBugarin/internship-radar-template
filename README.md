@@ -12,8 +12,8 @@ Guests can browse only the business board. Guest access is off until you set a s
 
 | File | What it's for |
 | --- | --- |
-| `SETUP_PROMPT.md` | A full set of instructions to paste into a coding agent or chat app. It makes your copy, customizes the ranked radar for business internships and puts it online for you. |
-| `SETUP.md` | Click-by-click steps to put the software-engineering version online yourself. |
+| `SETUP.md` | Click-by-click steps to put the site online yourself, with the software radar and the Business tab. |
+| `SETUP_PROMPT.md` | Instructions to paste into a coding agent or chat app. Use them only if you want business roles ranked against your résumé, with alerts, in place of software roles. |
 | `TWEAKS.md` | Which file to change for locations, scan times, role types, the watchlist and your résumé profile. |
 | `profile.example.json` | The shape of the résumé profile the radar uses for ranking. Your real one is never committed. |
 | `SPEC.md` | The full design: sources, filters, deduplication, alerts, privacy and free-tier limits. |
@@ -22,7 +22,9 @@ Guests can browse only the business board. Guest access is off until you set a s
 
 1. On this repository's GitHub page, click **Use this template**, then **Create a new repository**.
 2. Choose your own account, name it, and pick **Private**.
-3. Follow `SETUP.md` for software roles as they are. For business roles, skip these steps: paste `SETUP_PROMPT.md` into a coding agent or chat app and it handles everything, including the copy.
+3. Follow `SETUP.md`. You get the software radar and the Business tab, so you need nothing else to browse business internships.
+
+To have business roles ranked against your résumé, with alerts, in place of software roles, skip these steps. Paste `SETUP_PROMPT.md` into a coding agent or chat app and it handles everything, including the copy.
 
 ## Privacy
 

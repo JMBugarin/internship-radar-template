@@ -1,10 +1,12 @@
 # Setup prompt: business internships
 
+**Do you need it?** The site already has a **Business** tab. It reads both lists from step 3 and seven more, and `SETUP.md` alone gives it to you. Use this prompt only if you want business roles ranked against your résumé, with alerts, in place of software roles.
+
 **How to use it.** Paste everything below the line into a coding agent or chat app as your first message. Expect an hour or two.
 
 ---
 
-I'm a business major and not a programmer. Internship Radar (https://github.com/JMBugarin/internship-radar-template) is a website built for software-engineering internships. Make me my own copy, convert it to find **business internships**, and put it online on free plans. Only ask me for decisions, account sign-ups and things only I know. For each sign-up, give me click-by-click browser steps.
+I'm a business major and not a programmer. Internship Radar (https://github.com/JMBugarin/internship-radar-template) is a website that ranks software-engineering internships against a résumé and sends alerts. It also has a Business tab that lists business internships without a ranking or alerts. Make me my own copy, convert the ranked radar to **business internships**, and put it online on free plans. Only ask me for decisions, account sign-ups and things only I know. For each sign-up, give me click-by-click browser steps.
 
 ## How we work
 
@@ -95,12 +97,13 @@ If one fails, search GitHub for a replacement with machine-readable data and an 
 
 **How to wire them in.** The code has two source slots, `simplify` and `vansh`. Those IDs are baked into store keys and Lua scripts, so the lowest-risk route is to keep them as internal slot names:
 1. Map source A to `simplify` and source B to `vansh`.
-2. Change `SOURCE_LABEL` in `lib/types.ts`, the URLs in `lib/feed.ts`, and the row reading in `lib/candidates.ts` (`toRow`, `parseBody`).
-3. For the CSV, use a small, tested RFC 4180 parser that handles quoted commas and newlines.
-4. Then review every branch that tests for `'vansh'` or `'simplify'` in `lib/identity.ts`, `lib/scan.ts`, `lib/candidates.ts` and `lib/platform.ts` (`SHORTLINK_HOST`). The vanshb03 shortlink logic must never trigger, and posting dates and display priority must make sense for the new sources.
-5. Deduplication across the two lists runs on requisition keys from apply URLs (`lib/reqkey.ts`) plus company, title and location. Keep that.
-6. Update the "Sources" text in the UI and `public/sources.txt`.
-7. Update the source-shrink guard (`shrinkCheck`) if its thresholds don't suit these list sizes.
+2. The Business tab already fetches both lists. Remove `coawp-business` and `headcount` from `BIZ_SOURCES` in `lib/biz/types.ts`, so that one scan never fetches a list twice. Their openings then show only in the ranked radar. Update `dev/biz-fixtures.ts` and the business tests that use the two lists.
+3. Change `SOURCE_LABEL` in `lib/types.ts`, the URLs in `lib/feed.ts`, and the row reading in `lib/candidates.ts` (`toRow`, `parseBody`).
+4. For the CSV, use a small, tested RFC 4180 parser that handles quoted commas and newlines.
+5. Then review every branch that tests for `'vansh'` or `'simplify'` in `lib/identity.ts`, `lib/scan.ts`, `lib/candidates.ts` and `lib/platform.ts` (`SHORTLINK_HOST`). The vanshb03 shortlink logic must never trigger, and posting dates and display priority must make sense for the new sources.
+6. Deduplication across the two lists runs on requisition keys from apply URLs (`lib/reqkey.ts`) plus company, title and location. Keep that.
+7. Update the "Sources" text in the UI and `public/sources.txt`.
+8. Update the source-shrink guard (`shrinkCheck`) if its thresholds don't suit these list sizes.
 
 ## Step 4: Replace the role filter and ranking
 
