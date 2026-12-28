@@ -35,6 +35,14 @@ async function post(page: Page, path: string, data: unknown) {
 /** Move the local server clock forward (fixture runner only). */
 const advance = (page: Page, ms: number): Promise<{ now: number }> => post(page, '/api/test/clock', { advanceMs: ms });
 
+/** Publish the current feeds with a manual scan. The shared cooldown must be over. */
+async function scan(page: Page): Promise<void> {
+  const refresh = await page.request.post('/api/refresh', { data: {}, headers: { origin: BASE } });
+  expect(refresh.status()).toBe(202);
+  const { requestId } = await refresh.json();
+  await expect.poll(async () => (await (await page.request.get(`/api/status?request=${requestId}`)).json()).request?.state).toBe('done');
+}
+
 const card = (page: Page, company: string) => page.locator('article.card', { has: page.locator('.company', { hasText: company }) });
 
 function gate() {
@@ -261,9 +269,15 @@ test('preserves server ranking after local placements on all three lists', async
 test('marks a repost with its first posting date and keeps it out of New', async ({ page }) => {
   await signIn(page);
   await page.waitForLoadState('networkidle');
+  // The first openings can be more than 24 hours old here, so publish one that no run has listed before.
+  const job = Math.floor((await advance(page, 6 * 60_000)).now / 60_000);
+  const company = `Newco ${job}`;
+  await post(page, '/api/test/feed', { source: 'simplify', append: [simplifyRow(job, { company_name: company })] });
+  await scan(page);
+  await post(page, '/api/test/feed', { source: 'simplify', reset: true });
   const base: ListingsResponse = await (await page.request.get('/api/listings')).json();
-  const fresh = base.main.find((i) => i.fresh)!;
-  expect(fresh).toBeDefined();
+  const fresh = base.main.find((i) => i.company === company)!;
+  expect(fresh).toMatchObject({ fresh: true });
   const first = Date.UTC(2026, 10, 2, 20);
   const relisted = { ...fresh, oid: '00000000-0000-4000-8000-000000000031', company: 'Relisted Co', fresh: false, postedAt: fresh.firstSeenAt, repostOf: first };
   await page.route('**/api/listings', (route) => route.fulfill({ json: { ...base, main: [...base.main, relisted] } }));
@@ -698,13 +712,7 @@ test('expires a loaded opening at 72 hours without any further status or listing
   await post(page, '/api/test/feed', { source: 'simplify', append: [
     simplifyRow(info.project.name === 'phone' ? 911 : 912, { company_name: company, date_posted: posted }),
   ] });
-  const refresh = await page.request.post('/api/refresh', { data: {}, headers: { origin: BASE } });
-  expect(refresh.status()).toBe(202);
-  const { requestId } = await refresh.json();
-  await expect.poll(async () => {
-    const status = await page.request.get(`/api/status?request=${requestId}`);
-    return (await status.json()).request?.state;
-  }).toBe('done');
+  await scan(page);
   let initial = false;
   await page.route('**/api/status*', (route) => route.fulfill({ status: 503, json: { error: 'unavailable' } }));
   await page.route('**/api/listings', async (route) => {
@@ -741,10 +749,7 @@ test('keeps an old watchlist opening as Still open, and Recent only hides it', a
   await post(page, '/api/test/feed', { source: 'simplify', append: [
     simplifyRow(info.project.name === 'phone' ? 921 : 922, { company_name: company, locations: ['Boulder, CO'], date_posted: Math.floor((now - 40 * 86_400_000) / 1000) }),
   ] });
-  const refresh = await page.request.post('/api/refresh', { data: {}, headers: { origin: BASE } });
-  expect(refresh.status()).toBe(202);
-  const { requestId } = await refresh.json();
-  await expect.poll(async () => (await (await page.request.get(`/api/status?request=${requestId}`)).json()).request?.state).toBe('done');
+  await scan(page);
   await page.reload();
   await expect(card(page, company)).toHaveCount(1);
   await expect(card(page, company)).toContainText('Still open');
@@ -774,10 +779,7 @@ test('turns a loaded watchlist opening into Still open at its boundary without a
   await post(page, '/api/test/feed', { source: 'simplify', append: [
     simplifyRow(info.project.name === 'phone' ? 931 : 932, { company_name: company, locations: ['Boulder, CO'], date_posted: posted }),
   ] });
-  const refresh = await page.request.post('/api/refresh', { data: {}, headers: { origin: BASE } });
-  expect(refresh.status()).toBe(202);
-  const { requestId } = await refresh.json();
-  await expect.poll(async () => (await (await page.request.get(`/api/status?request=${requestId}`)).json()).request?.state).toBe('done');
+  await scan(page);
   let initial = false;
   await page.route('**/api/status*', (route) => route.fulfill({ status: 503, json: { error: 'unavailable' } }));
   await page.route('**/api/listings', async (route) => {
