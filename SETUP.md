@@ -46,6 +46,8 @@ rm .private/pass
 
 **Optional guest access.** To share only the Business board, repeat the three passphrase commands with a different passphrase and replace `RADAR_PASS_HASH` with `RADAR_GUEST_PASS_HASH`. Leave the guest variable unset to keep the site owner-only. Redeploy after changing either variable.
 
+A new guest passphrase does not sign out the guests you already let in. A guest session lasts up to 180 days. To end all of them, redeploy with the new passphrase first. Then open **Settings** on the site and press **Sign out everywhere**. That signs you out too. If you only remove the guest variable, the old sessions work again as soon as you set it again.
+
 **Phone alert keys.** Replace `you@example.com` with your email in the last line.
 
 ```sh
