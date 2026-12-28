@@ -523,7 +523,7 @@ describe.skipIf(!up)('scan bytes, deadlines and read allowance', () => {
             import { Redis } from '@upstash/redis';
             import { makeDeps } from ${JSON.stringify(resolve('lib/deps.ts'))};
             import { runScan } from ${JSON.stringify(resolve('lib/scan.ts'))};
-            const [url, token, prefix, start] = process.argv.slice(1);
+            const [url, token, prefix, start] = process.argv.slice(2);
             const deps = makeDeps(new Redis({ url, token, automaticDeserialization: false }), { manualDailyCap: 8, testMode: true }, { prefix, clock: () => Number(start) });
             let waiting = false;
             deps.fetchImpl = () => {
@@ -543,7 +543,9 @@ describe.skipIf(!up)('scan bytes, deadlines and read allowance', () => {
     await bundle.close();
     const code = output.find((item) => item.type === 'chunk')?.code;
     if (!code) throw new Error('worker bundle is empty');
-    const worker = spawn(process.execPath, ['--input-type=module', '-e', code, LOCAL_URL, LOCAL_TOKEN, r.prefix, String(r.clock.t)], { stdio: ['ignore', 'pipe', 'pipe'] });
+    // Linux permits 128 KB for one argument, and the bundle is larger.
+    const worker = spawn(process.execPath, ['--input-type=module', '-', LOCAL_URL, LOCAL_TOKEN, r.prefix, String(r.clock.t)], { stdio: 'pipe' });
+    worker.stdin.end(code);
     const exited = once(worker, 'exit');
     try {
       const ready = await Promise.race([once(worker.stdout, 'data').then(([data]) => String(data)), once(worker.stderr, 'data').then(([data]) => String(data)), exited]);
