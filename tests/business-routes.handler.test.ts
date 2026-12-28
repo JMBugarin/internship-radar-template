@@ -70,12 +70,22 @@ describe.skipIf(!up)('business board access (local store)', () => {
     expect(out.headers.getSetCookie().some((c) => c.startsWith('__Host-radar_role=;') && c.includes('Max-Age=0'))).toBe(true);
   });
 
-  it('a guest sign-in leaves the failed-login counter for its address alone', async () => {
-    const ip = '10.77.0.1';
-    for (let i = 0; i < 4; i++) expect((await login(req('POST', '/api/login', { passphrase: 'wrong' }, undefined, ip), deps)).status).toBe(401);
-    expect((await login(req('POST', '/api/login', { passphrase: GUEST }, undefined, ip), deps)).status).toBe(200);
-    expect((await login(req('POST', '/api/login', { passphrase: OWNER }, undefined, ip), deps)).status).toBe(429);
+  it('a good guest sign-in takes back its own attempt and leaves the wrong ones counted', async () => {
+    const attempt = async (passphrase: string) => (await login(req('POST', '/api/login', { passphrase }, undefined, '10.77.0.1'), deps)).status;
+    for (let i = 0; i < 4; i++) {
+      expect(await attempt('wrong')).toBe(401);
+      expect(await attempt(GUEST)).toBe(200);
+    }
+    expect(await attempt('wrong')).toBe(401);
+    for (const pass of ['wrong', GUEST, OWNER]) expect(await attempt(pass)).toBe(429);
   });
+
+  it('lets the owner sign in after 30 good guest sign-ins in an hour', async () => {
+    const d = makeDeps(localRedis(), deps.env, { prefix: testPrefix() });
+    const attempt = async (passphrase: string, ip: string) => (await login(req('POST', '/api/login', { passphrase }, undefined, ip), d)).status;
+    for (let i = 0; i < 30; i++) expect(await attempt(GUEST, `10.78.0.${i}`)).toBe(200);
+    expect(await attempt(OWNER, '10.78.1.0')).toBe(200);
+  }, 30_000);
 
   it('routes board=business on the listings function', async () => {
     const g = await signIn(deps, GUEST);

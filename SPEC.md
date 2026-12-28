@@ -1080,7 +1080,8 @@ private scheduled function. The static shell and assets contain no personal data
 - The passphrase is verified with scrypt (`N=2^15, r=8, p=1, maxmem=64 MiB`, 16-byte salt,
   32-byte key). The stored format is `scrypt$15$8$1$<salt b64url>$<key b64url>`. Verification
   uses `timingSafeEqual`.
-- A success clears the IP counter.
+- A good owner sign-in clears the IP counter. A good guest sign-in takes back its own attempt
+  from both counters and no other attempt.
 
 **Sessions.**
 - Each session is a random 32-byte token. The cookie is `__Host-radar_session`, with
@@ -1491,7 +1492,9 @@ different date.
 
 - `RADAR_GUEST_PASS_HASH` holds a second scrypt hash. Sign-in checks the owner hash first.
   A guest session lives under separate keys and is honored only while the hash is set.
-  Only an owner sign-in clears the failed-login counter for its address.
+  Only an owner sign-in clears the failed-login counter for its address. A good guest
+  sign-in takes back its own attempt only, so guests do not use up the owner's attempts
+  and wrong passphrases still reach `429`.
 - Every owner route keeps its owner-only session check, so a guest gets `401` everywhere
   except `GET /api/listings?board=business`, which shares the listings function (12
   function limit) and `POST /api/logout`.

@@ -46,7 +46,8 @@ export async function login(req: Request, deps: Deps): Promise<Response> {
   if (!(await deps.account.countLogin(ip))) return json({ error: 'throttled' }, 429);
   const kind = await passKind(pass, deps.env);
   if (!kind) return json({ error: 'invalid' }, 401);
-  if (kind === 'owner') await deps.account.clearLoginIp(ip);
+  // A guest must not clear the counter: that would allow unlimited guesses at the owner's passphrase.
+  await (kind === 'owner' ? deps.account.clearLoginIp(ip) : deps.account.uncountLogin(ip));
   const token = newSessionToken();
   await deps.account.createSession(sessionId(token), deps.now(), SESSION_TTL_S, MAX_SESSIONS, kind);
   return withCookies(json({ ok: true, role: kind }), sessionCookie(token), roleCookie(kind));

@@ -42,6 +42,28 @@ describe.skipIf(!up)('account store against the local store', () => {
     expect(allowed).toBe(30 - 7);
   });
 
+  it('takes back one attempt, keeps both windows and never goes below zero', async () => {
+    const r = localRedis();
+    const prefix = testPrefix();
+    const a = new AccountStore(r, prefix);
+    const keys = [`${prefix}login:ip:3.3.3.3`, `${prefix}login:all`] as const;
+    await a.uncountLogin('3.3.3.3');
+    expect(await r.exists(...keys)).toBe(0);
+    for (let i = 0; i < 3; i++) await a.countLogin('3.3.3.3');
+    for (const k of keys) await r.pexpire(k, 60_000);
+    for (const left of ['2', '1', '0', '0']) {
+      await a.uncountLogin('3.3.3.3');
+      expect(await r.mget<string[]>(...keys)).toEqual([left, left]);
+    }
+    for (const k of keys) {
+      const ttl = await r.pttl(k);
+      expect(ttl).toBeGreaterThan(0);
+      expect(ttl).toBeLessThanOrEqual(60_000);
+    }
+    for (let i = 0; i < 5; i++) expect(await a.countLogin('3.3.3.3')).toBe(true);
+    expect(await a.countLogin('3.3.3.3')).toBe(false);
+  });
+
   it('keeps at most 20 sessions, evicting the oldest, and signs out everywhere', async () => {
     const t0 = Date.UTC(2026, 11, 9);
     for (let i = 0; i < 22; i++) await s.createSession(`id${i}`, t0 + i * 1000, 3600, 20);

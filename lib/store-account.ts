@@ -24,6 +24,15 @@ if ip > tonumber(ARGV[3]) or all > tonumber(ARGV[4]) then return 0 end
 return 1
 `;
 
+// KEYS = the two counters above. A window that already ended stays empty.
+const LOGIN_UNCOUNT = `${WRITE_CHECKS}
+for _, key in ipairs(KEYS) do
+  local n = natural(redis.call('GET', key) or '0')
+  if n and n > 0 then redis.call('SET', key, n - 1, 'KEEPTTL') end
+end
+return 1
+`;
+
 // KEYS[1] = sessions hash. ARGV: session key prefix, id, nowSec, ttlSec, max.
 const SESSION_CREATE = `${WRITE_CHECKS}
 if #KEYS ~= 1 or #ARGV ~= 5 then return 0 end
@@ -143,6 +152,11 @@ return 0
 
   async clearLoginIp(ip: string): Promise<void> {
     await this.r.del(this.k(`login:ip:${ip}`));
+  }
+
+  /** Take back one counted attempt. The others stay, so wrong passphrases still reach the limits. */
+  async uncountLogin(ip: string): Promise<void> {
+    await this.r.eval(LOGIN_UNCOUNT, [this.k(`login:ip:${ip}`), this.k('login:all')], []);
   }
 
   async createSession(id: string, nowMs: number, ttlS: number, max: number, kind: SessionKind = 'owner'): Promise<void> {
