@@ -57,6 +57,8 @@ function certificate(): { key: Buffer; cert: Buffer } {
 }
 
 const clock = { offset: 0 };
+/** Time before a Hide or Unhide is read, as on a slow connection. */
+const hold = { ms: 0 };
 const now = () => Date.now() + clock.offset;
 const feed = feedService();
 const sent: { endpoint: string; payload: string; at: number }[] = [];
@@ -90,6 +92,7 @@ const fixture: Record<string, Handler> = {
     if ('error' in w) return w.error;
     if (!(await sessionOf(req, d))) return errors.unauthorized();
     if (typeof w.body.advanceMs === 'number') clock.offset += w.body.advanceMs;
+    if (typeof w.body.holdMs === 'number') hold.ms = w.body.holdMs;
     // Login throttles expire in real time, so a new suite on the fixture clock clears them.
     if (w.body.resetLogins === true) {
       const keys = [`${prefix}login:all`];
@@ -200,6 +203,7 @@ const server = createServer(certificate(), async (req, res) => {
     const url = new URL(req.url ?? '/', `https://localhost:${PORT}`);
     const path = url.pathname;
     if (path.startsWith('/api/')) {
+      if (hold.ms && path.endsWith('hide')) await new Promise((r) => setTimeout(r, hold.ms));
       const h = routes[path];
       await send(res, h ? await h(await toRequest(req), deps).catch(storeError) : errors.notFound(), staticHeaders(path));
       return;

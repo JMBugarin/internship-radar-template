@@ -1011,6 +1011,9 @@ Filters run in the browser over the loaded list and are kept in the URL query.
   one past its loaded version. Otherwise it refetches, and a refused refetch leaves the
   confirmed placement in place. A refused hide, Undo or Unhide restores the card's previous place and names
   the reason, including the reset time of a read limit.
+- **Page loads.** The card moves before the reply comes. Hide, Undo and Unhide are sent with
+  `keepalive`, so a page load or a closed tab does not cancel them. Each body is under
+  100 bytes, and browsers allow 64 KB of such bodies at one time.
 - **Undo.** The 10-second toast calls `POST /api/unhide {actionId}`. The script removes
   exactly that action from its current attachment and increments `hiddenVersion` when
   it changes state. A repeat is harmless. The reply names the opening and whether

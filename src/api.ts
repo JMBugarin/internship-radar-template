@@ -17,8 +17,8 @@ export function setUnauthorizedHandler(fn: () => void): void {
   onUnauthorized = fn;
 }
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const init: RequestInit = { method, credentials: 'same-origin', cache: 'no-store', headers: {} };
+async function call<T>(method: string, path: string, body?: unknown, keepalive = false): Promise<T> {
+  const init: RequestInit = { method, credentials: 'same-origin', cache: 'no-store', headers: {}, keepalive };
   if (body !== undefined) {
     init.body = JSON.stringify(body);
     (init.headers as Record<string, string>)['Content-Type'] = 'application/json';
@@ -51,9 +51,10 @@ export const api = {
   listings: () => call<ListingsResponse>('GET', '/api/listings'),
   status: (requestId?: string) => call<StatusResponse>('GET', requestId ? `/api/status?request=${encodeURIComponent(requestId)}` : '/api/status'),
   refresh: () => call<RefreshResponse>('POST', '/api/refresh', {}),
-  hide: (oid: string) => call<HideResponse>('POST', '/api/hide', { oid }),
-  unhide: (actionId: string) => call<UnhideResponse>('POST', '/api/unhide', { actionId }),
-  unhideOid: (oid: string) => call<UnhideResponse>('POST', '/api/unhide', { oid }),
+  // The card moves before the answer comes, so these requests must outlive the page.
+  hide: (oid: string) => call<HideResponse>('POST', '/api/hide', { oid }, true),
+  unhide: (actionId: string) => call<UnhideResponse>('POST', '/api/unhide', { actionId }, true),
+  unhideOid: (oid: string) => call<UnhideResponse>('POST', '/api/unhide', { oid }, true),
   settings: () => call<SettingsBody>('GET', '/api/settings'),
   saveSettings: (s: SettingsBody) => call<SettingsBody>('PUT', '/api/settings', s),
   pushKey: () => call<{ publicKey: string }>('GET', '/api/push/key'),

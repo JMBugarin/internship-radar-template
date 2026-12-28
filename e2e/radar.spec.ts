@@ -99,6 +99,27 @@ test('hides with Undo, and unhides from Hidden', async ({ page, browserName }, i
   void browserName;
 });
 
+test('keeps a hide and an unhide when the page goes away before the server reads them', async ({ page }) => {
+  await signIn(page);
+  const target = 'Northwind';
+  const hidden = async () => {
+    const lists: ListingsResponse = await (await page.request.get('/api/listings')).json();
+    return lists.hidden.some((i) => i.company === target);
+  };
+  await post(page, '/api/test/clock', { holdMs: 300 });
+  try {
+    await card(page, target).getByRole('button', { name: /^Hide/ }).click();
+    await page.goto('/hidden');
+    await expect.poll(hidden).toBe(true);
+    await page.reload();
+    await card(page, target).getByRole('button', { name: 'Unhide' }).click();
+    await page.goto('/');
+    await expect.poll(hidden).toBe(false);
+  } finally {
+    await post(page, '/api/test/clock', { holdMs: 0 });
+  }
+});
+
 test('resumes from status versions and acknowledges a local hide without reading listings', async ({ page }) => {
   await signIn(page);
   await page.waitForLoadState('networkidle');
