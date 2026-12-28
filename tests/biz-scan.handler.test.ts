@@ -101,6 +101,82 @@ describe.skipIf(!up)('business scan (local store)', () => {
     expect(board.items.some((i) => i.company === 'Synthetic Retail')).toBe(true);
   });
 
+  /** Leaves the store as versions without revisions, marks and exact counts did. */
+  const downgrade = async () => {
+    const meta = hashPairs(await deps.redis.hgetall(deps.biz.key('meta')));
+    for (const { id } of BIZ_SOURCES) {
+      const { rev: _, ...old } = JSON.parse(meta[id]!);
+      await deps.redis.hset(deps.biz.key('meta'), { [id]: JSON.stringify(old.capped ? { ...old, capped: old.capped + 7 } : old) });
+    }
+    for (const [id, value] of Object.entries(await deps.biz.rows())) {
+      const rows = unpack<{ rows: BizRow[] }>(value).rows.map(({ gone: _, ...row }) => row);
+      await deps.redis.hset(deps.biz.key('rows'), { [id]: pack({ rows }) });
+    }
+    const { over: _, overExpires: __, ...board } = (await deps.biz.board())!;
+    await deps.redis.set(deps.biz.key('board'), pack(board));
+  };
+  /** A list whose newest 100 rows do not all fit, after 60 other rows have left it. */
+  const longList = async (f: ReturnType<typeof feeds>) => {
+    const row = (seed: string, posted: string) => (_: unknown, i: number) => {
+      const name = createHash('shake256', { outputLength: 140 }).update(seed + i).digest('hex');
+      return `| **[${name}](https://co.example)** | **[Sales Intern](https://jobright.ai/jobs/info/${name.slice(0, 24)})** | Austin, TX | On Site | ${posted} |`;
+    };
+    f.bodies[BA] = jobrightReadme(Array.from({ length: 30 }, row('old', 'Dec 17')));
+    await scan();
+    f.bodies[BA] = jobrightReadme(Array.from({ length: 100 }, row('new', 'Dec 16')));
+    clock.t += 7_200_000;
+    await scan();
+    const kept = unpack<{ rows: BizRow[] }>((await deps.biz.rows())['jobright-ba']!).rows;
+    expect(kept.filter((r) => r.gone)).toHaveLength(30);
+    return 100 - (kept.length - 30);
+  };
+
+  it('rebuilds a board from an older version once, also when no list has changed', async () => {
+    const f = feeds({ ...BIZ_FIXTURES });
+    deps.fetchImpl = f.fetchImpl;
+    const left = await longList(f);
+    expect(left).toBeGreaterThan(0);
+    expect(leftOut(await deps.biz.board(), clock.t)).toBe(left);
+    await downgrade();
+    expect(leftOut(await deps.biz.board(), clock.t)).toBeUndefined();
+    const sent = async (at: number) => {
+      f.calls.length = 0;
+      clock.t = at;
+      const result = await scan();
+      return [result, f.calls.filter((c) => c.etag).length, f.calls.length];
+    };
+    expect(await sent(clock.t + 7_200_000)).toEqual(['done', 0, 9]);
+    expect(leftOut(await deps.biz.board(), clock.t)).toBe(left);
+    expect(await sent(clock.t + 7_200_000)).toEqual(['unchanged', 9, 9]);
+  });
+
+  it('has no count until it has read each list that an older version stored', async () => {
+    const f = feeds({ ...BIZ_FIXTURES });
+    deps.fetchImpl = f.fetchImpl;
+    const left = await longList(f);
+    await downgrade();
+    for (const status of [503, 429]) {
+      f.failing.set(COAWP, status);
+      clock.t += 1_200_000;
+      expect(await scan()).toBe('done');
+      expect(leftOut(await deps.biz.board(), clock.t)).toBeUndefined();
+    }
+    f.failing.clear();
+    f.calls.length = 0;
+    clock.t += 1_200_000;
+    expect(await scan()).toBe('done');
+    expect(f.calls.filter((c) => !c.etag).map((c) => c.url)).toEqual([COAWP]);
+    expect(leftOut(await deps.biz.board(), clock.t)).toBe(left);
+  });
+
+  it('counts without a list that it could never read', async () => {
+    const f = feeds({ ...BIZ_FIXTURES });
+    deps.fetchImpl = f.fetchImpl;
+    f.failing.set(COAWP, 503);
+    const left = await longList(f);
+    expect(leftOut(await deps.biz.board(), clock.t)).toBe(left);
+  });
+
   it('waits out a 429 backoff without fetching that source', async () => {
     const f = feeds({ ...BIZ_FIXTURES });
     deps.fetchImpl = f.fetchImpl;

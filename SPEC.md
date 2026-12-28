@@ -1459,8 +1459,9 @@ stores the number as `over`, and the part of it that expires as `overExpires`. T
 subtracts the rows that have expired and returns `left`. The page shows this number. It
 does not call the board the newest openings, because each list stops at a different date.
 
-A board from an older version has no `over`. The response then has no `left`, and the
-page shows no number.
+A board has no `over` if an older version stored it, or if it has a list that an older
+version stored (section 16.4). The response then has no `left`, and the page shows no
+number.
 
 ### 16.4 Scan
 
@@ -1485,6 +1486,10 @@ page shows no number.
   Failed sources retain the last good validator when it fits and retry unconditionally.
   If all sources return `304`, remain in backoff or repeat an identical failure,
   only the attempt marker changes. A new shrink count or backoff deadline is a change.
+- The metadata of each list has the revision of the code that stored it. For a list from
+  another revision, the next attempt sends no validator. It reads the list in full and
+  stores it again, once. Raise the revision when stored rows or counts change their
+  meaning.
 - A failed fetch, a schema or header change, more than 2% malformed rows, or an empty
   list where rows existed is a failure. A list under 40% of a previous count of at least
   50 is a failure until it repeats three attempts in a row. A failed source keeps its
@@ -1494,7 +1499,7 @@ page shows no number.
 - Jobright lists only seven days, so its rows stay until 30 days after their posting date.
   The store marks a row that has left its list as `gone`. The mark goes away if the list
   has the row again.
-- Keys: `biz:meta` (per-source state, ETag and counts, plus the generations),
+- Keys: `biz:meta` (per-source state, ETag, revision and counts, plus the generations),
   `biz:rows` (packed rows per source) and `biz:board`. Each source's rows have an exact
   packed cap (COAWP business 80 KB, COAWP finance 50 KB, Headcount Labs 40 KB, each
   Jobright list 13 KB, 248 KB in all). The newest rows that fit are kept. `capped` is the

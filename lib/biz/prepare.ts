@@ -22,6 +22,9 @@ export const SHRINK_RATIO = 0.4;
 export const SHRINK_MIN_PREV = 50;
 export const SHRINK_REPEATS = 3;
 
+/** Raise this when stored rows or counts change their meaning: each list is then read in full once (SPEC 16.4). */
+export const ROWS_REVISION = 1;
+
 export interface BizMeta {
   state: 'ok' | 'failed';
   etag?: string;
@@ -32,6 +35,8 @@ export interface BizMeta {
   /** Listed rows that did not fit the cap when the list was accepted. */
   capped?: number;
   shrink?: number;
+  /** The ROWS_REVISION that stored the rows and counts. */
+  rev?: number;
 }
 
 export interface StoredRows {
@@ -124,7 +129,7 @@ export function prepare({ gen, now, hasBoard, prevMeta, results, stored, keepMs 
     const res = results[id];
     let fresh: BizRow[] | undefined;
     const fail = (error: string, extra: Partial<BizMeta> = {}): BizMeta => ({
-      state: 'failed', error, count: old?.count ?? 0, ...extra, okAt: old?.okAt, capped: old?.capped, etag: old?.etag,
+      state: 'failed', error, count: old?.count ?? 0, ...extra, okAt: old?.okAt, capped: old?.capped, etag: old?.etag, rev: old?.rev,
     });
     if (res?.kind === 'failed') {
       nextMeta[id] = fail(res.code, { backoffUntil: res.backoffUntil });
@@ -138,7 +143,7 @@ export function prepare({ gen, now, hasBoard, prevMeta, results, stored, keepMs 
           nextMeta[id] = fail('shrink', { shrink });
         } else {
           fresh = parsed;
-          nextMeta[id] = { state: 'ok', okAt: now, count: parsed.length, etag: res.etag };
+          nextMeta[id] = { state: 'ok', okAt: now, count: parsed.length, etag: res.etag, rev: ROWS_REVISION };
         }
       } catch (e) {
         if (!(e instanceof FormatError)) throw e;
@@ -155,8 +160,8 @@ export function prepare({ gen, now, hasBoard, prevMeta, results, stored, keepMs 
     }
     if (list) rows[id] = src.format === 'jobright' ? list.rows.filter((r) => liveJobright(r, now, keepMs)) : list.rows;
     const meta = nextMeta[id];
-    if (list) {
-      capped[id] = unexpired(meta?.capped ?? 0, list.cappedExpires, now);
+    if (list && meta?.rev === ROWS_REVISION) {
+      capped[id] = unexpired(meta.capped ?? 0, list.cappedExpires, now);
       for (const [at, n] of Object.entries(list.cappedExpires ?? {})) if (Number(at) > now) cappedExpires[at] = (cappedExpires[at] ?? 0) + n;
     }
     if (meta) {
@@ -174,6 +179,7 @@ export function prepare({ gen, now, hasBoard, prevMeta, results, stored, keepMs 
     return v;
   });
   const built = buildItems(rows);
+  const known = BIZ_SOURCES.every(({ id }) => nextMeta[id]?.okAt === undefined || nextMeta[id].rev === ROWS_REVISION);
   const packed = (size: number) => {
     const items = built.items.slice(0, size);
     const shown = new Set(items);
@@ -181,7 +187,7 @@ export function prepare({ gen, now, hasBoard, prevMeta, results, stored, keepMs 
     const over = Object.values(capped).reduce((n, x) => n + x, cut.length);
     const overExpires = countExpiries(cut.filter((m) => isJobright(m.src)).map((m) => m.row), { ...cappedExpires });
     return pack({
-      gen, builtAt: now, sources: views, items, total: built.total, over, ...(Object.keys(overExpires).length ? { overExpires } : {}),
+      gen, builtAt: now, sources: views, items, total: built.total, ...(known ? { over, ...(Object.keys(overExpires).length ? { overExpires } : {}) } : {}),
     } satisfies BizBoard);
   };
   let board = packed(built.items.length);

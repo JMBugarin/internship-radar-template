@@ -6,7 +6,7 @@ import { fetchFeed, type FeedOptions } from '../feed.js';
 import { hashPairs, WRITE_CHECKS } from '../lua.js';
 import { pacificParts } from '../time.js';
 import { JOBRIGHT_KEEP_MS } from './board.js';
-import { META_BYTES, BIZ_BOARD_CAP, BIZ_ROWS_CAP, type BizMeta, type BuildInput, type Metadata, type Publication } from './prepare.js';
+import { META_BYTES, BIZ_BOARD_CAP, BIZ_ROWS_CAP, ROWS_REVISION, type BizMeta, type BuildInput, type Metadata, type Publication } from './prepare.js';
 import { BIZ_SOURCES, type BizBoard, type BizSource } from './types.js';
 export { BIZ_BOARD_CAP, BIZ_ROWS_CAP, fitRows } from './prepare.js';
 
@@ -168,7 +168,7 @@ export async function runBizScan(deps: BizScanDeps, gen: number, deadline: numbe
       const options: FeedOptions = {
         now, signal, timeoutMs: Math.min(BIZ_FETCH_MS, Math.max(1, end - Date.now())), maxBytes: BIZ_MAX_BYTES[src.format],
       };
-      if (old?.state === 'ok' && old.etag) options.etag = old.etag;
+      if (old?.state === 'ok' && old.etag && old.rev === ROWS_REVISION) options.etag = old.etag;
       if (deps.fetchImpl) options.fetchImpl = deps.fetchImpl;
       results[src.id] = await fetchFeed(deps.bizFeedUrls?.[src.id] ?? src.url, options);
     })), end);
