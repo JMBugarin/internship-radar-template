@@ -31,3 +31,7 @@ To have business roles ranked against your résumé, with alerts, in place of so
 - Your résumé profile, password hash and alert keys are kept only in Vercel's encrypted environment settings.
 - `.private/` and `.env*` files are ignored by git and never uploaded.
 - The site asks for your passphrase and tells search engines not to index it.
+
+## License
+
+The [MIT license](LICENSE) covers the code and not the listings. Each list keeps the terms of its publisher. [`public/sources.txt`](public/sources.txt) gives them.
