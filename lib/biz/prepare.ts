@@ -131,8 +131,13 @@ export function prepare({ gen, now, hasBoard, prevMeta, results, stored, keepMs 
       const merged = carry(src, fresh, prev, now, keepMs);
       const fit = fitRows(merged, BIZ_ROWS_CAP[id]);
       rowsOut[id] = fit.value;
-      rows[id] = unpack<{ rows: BizRow[] }>(fit.value).rows;
-      if (fit.kept < merged.length) nextMeta[id]!.capped = merged.length - fit.kept;
+      const kept = unpack<{ rows: BizRow[] }>(fit.value).rows;
+      rows[id] = kept;
+      // A carried row is no longer on its list, so it does not count.
+      const listed = new Set(fresh.map((r) => r.key));
+      const onList = (xs: BizRow[]) => xs.filter((r) => listed.has(r.key)).length;
+      const cut = onList(merged) - onList(kept);
+      if (cut) nextMeta[id]!.capped = cut;
     } else if (prev) {
       rows[id] = src.format === 'jobright' ? prev.filter((r) => liveJobright(r, now, keepMs)) : prev;
     }
@@ -152,18 +157,22 @@ export function prepare({ gen, now, hasBoard, prevMeta, results, stored, keepMs 
     return v;
   });
   const built = buildItems(rows);
-  let items = built.items;
-  let board = pack({ gen, builtAt: now, sources: views, items, total: built.total } satisfies BizBoard);
+  const matching = views.reduce((n, v) => n + v.count + (v.capped ?? 0), 0);
+  const packed = (size: number) => {
+    const items = built.items.slice(0, size);
+    const left = matching - items.reduce((n, i) => n + built.sizes.get(i)!, 0);
+    return pack({ gen, builtAt: now, sources: views, items, total: built.total, left } satisfies BizBoard);
+  };
+  let board = packed(built.items.length);
   if (board.length > BIZ_BOARD_CAP) {
     let lo = 0;
-    let hi = items.length;
+    let hi = built.items.length;
     while (lo < hi) {
       const mid = Math.ceil((lo + hi) / 2);
-      if (pack({ gen, builtAt: now, sources: views, items: items.slice(0, mid), total: built.total }).length <= BIZ_BOARD_CAP) lo = mid;
+      if (packed(mid).length <= BIZ_BOARD_CAP) lo = mid;
       else hi = mid - 1;
     }
-    items = items.slice(0, lo);
-    board = pack({ gen, builtAt: now, sources: views, items, total: built.total } satisfies BizBoard);
+    board = packed(lo);
   }
   return { meta: metaOut, rows: rowsOut, board };
 }

@@ -1442,6 +1442,11 @@ This can split a group that lost its bridge. A Jobright-only opening disappears 
 its last supporting row expires. The board is sorted newest first and holds
 at most 2,000 openings and 160 KB packed; `total` counts openings before those bounds.
 
+`left` counts the listed rows that match the filter and are behind no opening on the
+board, because a list cap (section 16.4) or a board bound cut them. The page shows this
+number. It does not call the board the newest openings, because each list stops at a
+different date.
+
 ### 16.4 Scan
 
 - Runs in the scheduled scan function after the software scan, only on the Pacific :00
@@ -1476,7 +1481,8 @@ at most 2,000 openings and 160 KB packed; `total` counts openings before those b
   `biz:rows` (packed rows per source) and `biz:board`. Each source's rows have an exact
   packed cap (COAWP business 80 KB, COAWP finance 50 KB, Headcount Labs 40 KB, each
   Jobright list 13 KB, 248 KB in all). The newest rows that fit are kept and the rest are
-  reported as `capped`.
+  reported as `capped`. A Jobright row that has left its list and no longer fits is not
+  counted.
 
 ### 16.5 Access
 

@@ -30,6 +30,7 @@ test('a guest sees only the business board and can sign out', async ({ page }) =
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: 'Business Internships' })).toBeVisible();
   await expect(page.locator('article.card').first()).toBeVisible();
+  await expect(page.locator('.count')).toHaveText('6 openings');
   await expect(page.getByRole('link', { name: 'Settings' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Refresh' })).toHaveCount(0);
   expect((await page.request.get('/api/listings')).status()).toBe(401);
@@ -43,6 +44,21 @@ test('a guest sees only the business board and can sign out', async ({ page }) =
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByLabel('Passphrase')).toBeVisible();
   expect((await page.request.get('/api/listings?board=business')).status()).toBe(401);
+});
+
+test('the business board tells how many rows the size limits left out', async ({ page }) => {
+  expect((await page.request.post('/api/login', { headers, data: { passphrase: GUEST } })).ok()).toBe(true);
+  const now = Date.now();
+  const item = (id: string, family: string) => ({ id, company: `Synthetic ${id}`, title: 'Intern', family, locations: ['Austin, TX'], states: ['TX'], remote: false, terms: [], sources: ['headcount'], postedAt: now });
+  await page.route('**/api/listings?board=business', (route) => route.fulfill({ json: {
+    role: 'guest', gen: 1, builtAt: now, now, items: [item('A', 'sales'), item('B', 'finance')], total: 5, left: 1911,
+    sources: [{ id: 'headcount', label: 'Headcount Labs', state: 'ok', count: 5, capped: 1908 }],
+  } }));
+  await page.goto('/');
+  const count = page.locator('.count');
+  await expect(count).toHaveText('2 openings · 1911 more rows on the source lists do not fit on this board');
+  await page.getByRole('button', { name: 'Sales & business development' }).click();
+  await expect(count).toHaveText('1 of 2 openings · 1911 more rows on the source lists do not fit on this board');
 });
 
 test('the owner gets a Business tab beside the radar', async ({ page }) => {

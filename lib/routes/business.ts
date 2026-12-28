@@ -18,6 +18,8 @@ export async function business(req: Request, deps: Deps): Promise<Response> {
   if (resetAt) return json({ error: 'read-limit', resetAt, now }, 429);
   const board = await deps.biz.board();
   const items = liveItems(board?.items ?? [], now);
+  const total = board?.total ?? 0;
+  const stored = board?.items.length ?? 0;
   const body: BusinessResponse = {
     role: viewer.kind,
     now,
@@ -25,7 +27,9 @@ export async function business(req: Request, deps: Deps): Promise<Response> {
     builtAt: board?.builtAt ?? 0,
     sources: board?.sources ?? [],
     items,
-    total: Math.max(0, (board?.total ?? 0) - ((board?.items.length ?? 0) - items.length)),
+    total: Math.max(0, total - (stored - items.length)),
+    // A board stored before `left` existed: count each opening it cut as one row.
+    left: board?.left ?? (board?.sources ?? []).reduce((n, s) => n + (s.capped ?? 0), total - stored),
   };
   return json(body);
 }

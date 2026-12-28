@@ -131,6 +131,22 @@ describe.skipIf(!up)('business board access (local store)', () => {
     expect(r.total).toBe(1);
   });
 
+  it('reports the rows that a size limit left out, also from a board stored before that count', async () => {
+    const t = Date.UTC(2026, 11, 18, 18);
+    const d2 = makeDeps(localRedis(), deps.env, { prefix: testPrefix(), clock: () => t });
+    const item = { id: 'a', company: 'C', title: 'Sales Intern', family: 'sales', locations: [], states: [], remote: false, terms: [], sources: ['headcount'], postedAt: t };
+    const sources = [{ id: 'headcount', label: 'Headcount Labs', state: 'ok', count: 3, capped: 36 }];
+    const end = Date.now() + 60_000;
+    const g = await signIn(d2, GUEST);
+    const read = async () => await (await business(board(g.cookie), d2)).json();
+    expect(await read()).toMatchObject({ items: [], left: 0 });
+    for (const [gen, count, left] of [[1, {}, 38], [2, { left: 41 }, 41]] as const) {
+      await d2.biz.begin(gen, end);
+      expect(await d2.biz.publish(gen, end, String(gen - 1), { meta: {}, rows: {}, board: pack({ gen, builtAt: t, sources, items: [item], total: 3, ...count }) })).toBe(true);
+      expect(await read()).toMatchObject({ gen, left });
+    }
+  });
+
   it('turns guest access off when the guest hash is removed', async () => {
     const g = await signIn(deps, GUEST);
     const off = { ...deps, env: { ...deps.env, guestPassHash: undefined } } as Deps;

@@ -31,8 +31,9 @@ interface Member {
 /**
  * Union every pair of rows that share a key, so a row that bridges two earlier groups joins
  * them. Each group shows its best-ranked row and keeps the earliest date and all terms and sources.
+ * `sizes` holds the number of rows behind each item.
  */
-export function buildItems(rows: Partial<Record<BizSourceId, BizRow[]>>, limit = BOARD_LIMIT): { items: BizItem[]; total: number } {
+export function buildItems(rows: Partial<Record<BizSourceId, BizRow[]>>, limit = BOARD_LIMIT): { items: BizItem[]; total: number; sizes: Map<BizItem, number> } {
   const members: Member[] = [];
   for (const src of BIZ_SOURCES) for (const row of rows[src.id] ?? []) members.push({ src: src.id, rank: src.rank, order: members.length, row });
   const parent = members.map((_, i) => i);
@@ -58,6 +59,7 @@ export function buildItems(rows: Partial<Record<BizSourceId, BizRow[]>>, limit =
     else groups.set(find(i), [m]);
   });
   const items: BizItem[] = [];
+  const sizes = new Map<BizItem, number>();
   for (const group of groups.values()) {
     group.sort((a, b) => a.rank - b.rank || a.order - b.order);
     const head = group[0]!;
@@ -85,9 +87,10 @@ export function buildItems(rows: Partial<Record<BizSourceId, BizRow[]>>, limit =
       item.expiresAt = latest + JOBRIGHT_KEEP_MS;
     }
     items.push(item);
+    sizes.set(item, group.length);
   }
   items.sort(compareItems);
-  return { items: items.slice(0, limit), total: items.length };
+  return { items: items.slice(0, limit), total: items.length, sizes };
 }
 
 function compareItems(a: BizItem, b: BizItem): number {

@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeDeps, type Deps } from '../lib/deps.js';
 import { JOBRIGHT_KEEP_MS } from '../lib/biz/board.js';
 import { BIZ_MAX_MS, BIZ_MIN_MS, BIZ_RESERVE_MS, BIZ_FETCH_MS, BIZ_BOARD_CAP, BIZ_ROWS_CAP, fitRows, isBizSlot, runBizScan } from '../lib/biz/scan.js';
-import type { BizRow } from '../lib/biz/types.js';
-import { encodeMeta } from '../lib/biz/prepare.js';
+import type { BizBoard, BizRow, BizSourceId } from '../lib/biz/types.js';
+import { encodeMeta, prepare, type BuildInput } from '../lib/biz/prepare.js';
 import { hashPairs } from '../lib/lua.js';
 import { pack, unpack } from '../lib/codec.js';
 import { BIZ_SOURCES } from '../lib/biz/types.js';
@@ -59,6 +59,7 @@ describe.skipIf(!up)('business scan (local store)', () => {
     expect(board.builtAt).toBe(T0);
     expect(board.sources.every((s) => s.state === 'ok')).toBe(true);
     expect(board.items.map((i) => i.company).sort()).toEqual(['Synthetic Audit, LLP', 'Synthetic Bank', 'Synthetic Brands', 'Synthetic Freight Co', 'Synthetic Retail', 'Synthetic Retail']);
+    expect(board.left).toBe(0);
     expect(f.calls).toHaveLength(BIZ_SOURCES.length);
   });
 
@@ -445,5 +446,52 @@ describe('fitRows', () => {
     const kept = unpack<{ rows: BizRow[] }>(fit.value).rows;
     expect(kept).toHaveLength(fit.kept);
     expect(kept[0]!.postedAt).toBe(299_000);
+  });
+});
+
+describe('rows left out by the size limits', () => {
+  const DAY = 86_400_000;
+  const names = (seed: string, n: number) => Array.from({ length: n }, (_, i) => createHash('shake256', { outputLength: 140 }).update(seed + i).digest('hex'));
+  const day = (i: number) => new Date(T0 - Math.floor(i / 12) * DAY).toISOString().slice(0, 10);
+  const jobright = (companies: string[], posted: string) => jobrightReadme(companies.map((c) =>
+    `| **[${c}](https://co.example)** | **[Sales Intern](https://jobright.ai/jobs/info/${c.slice(0, 24)})** | Austin, TX | On Site | ${posted} |`));
+  const build = (bodies: Partial<Record<BizSourceId, string>>, stored: Record<string, string> = {}) => {
+    const results: BuildInput['results'] = {};
+    for (const [id, body] of Object.entries(bodies)) results[id as BizSourceId] = { kind: 'ok', body, bytes: body.length };
+    const { rows, board } = prepare({ gen: 1, now: T0, keepMs: JOBRIGHT_KEEP_MS, hasBoard: false, prevMeta: {}, results, stored })!;
+    return { rows, board: unpack<BizBoard>(board) };
+  };
+
+  it('counts every listed row that is behind no opening on the board', () => {
+    const base = JSON.parse(COAWP_BUSINESS)[0];
+    const coawp = (companies: string[]) => JSON.stringify(companies.map((company, i) => ({ ...base, id: String(i), company, posted: day(i) })));
+    const [head, first] = HEADCOUNT.split('\n');
+    const bodies: Partial<Record<BizSourceId, string>> = {
+      'coawp-business': coawp(names('coawp', 300)),
+      // The same openings in reverse, so the oldest ones, which the board limit cuts, have two rows.
+      'coawp-finance': coawp(names('coawp', 300).reverse()),
+      headcount: [head, ...names('headcount', 300).map((c, i) => first!.replace('Synthetic Freight Co', c).replace('hc-1', String(i)))].join('\n'),
+    };
+    for (const { id, format } of BIZ_SOURCES) if (format === 'jobright') bodies[id] = jobright(names(id, 100), 'Dec 17');
+    const { rows, board } = build(bodies);
+    expect(board.sources.every((s) => s.state === 'ok')).toBe(true);
+    const shown = new Set(board.items.map((i) => i.company));
+    const behind = Object.values(rows).flatMap((v) => unpack<{ rows: BizRow[] }>(v).rows).filter((r) => shown.has(r.company));
+    expect(board.left).toBe(1500 - behind.length);
+    const capped = board.sources.reduce((n, s) => n + (s.capped ?? 0), 0);
+    const openings = board.total - board.items.length;
+    expect(capped).toBeGreaterThan(0);
+    expect(openings).toBeGreaterThan(0);
+    expect(board.left).toBeGreaterThan(capped + openings);
+  });
+
+  it('does not count a Jobright row that left its list', () => {
+    const first = build({ 'jobright-sales': jobright(names('old', 100), 'Dec 10') });
+    expect(first.board.items.length).toBeLessThan(100);
+    expect(first.board.left).toBe(100 - first.board.items.length);
+    const { board } = build({ 'jobright-sales': jobright(names('new', 5), 'Dec 17') }, first.rows);
+    expect(board.items.length).toBeLessThan(first.board.items.length + 5);
+    expect(board.items.slice(0, 5).map((i) => i.company).sort()).toEqual(names('new', 5).sort());
+    expect(board.left).toBe(0);
   });
 });

@@ -93,7 +93,7 @@ export interface BizSourceView {
   label: string;
   state: BizSourceState;
   count: number;
-  /** Rows of the last accepted body left out to fit the store bound (SPEC 16.4). */
+  /** Rows on the last accepted list left out to fit the store bound (SPEC 16.4). */
   capped?: number;
   okAt?: number;
   error?: string;
@@ -107,9 +107,12 @@ export interface BizBoard {
   items: BizItem[];
   /** Openings after merging, before the display and size bounds. */
   total: number;
+  /** Matching list rows that a size limit keeps off the board. Absent on boards stored before it existed. */
+  left?: number;
 }
 
 export interface BusinessResponse extends BizBoard {
   role: 'owner' | 'guest';
   now: number;
+  left: number;
 }
